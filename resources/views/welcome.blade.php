@@ -97,11 +97,6 @@
     </section>
 
     {{-- Cara kerja: urutan nyata dari pengajuan sampai race day --}}
-    {{-- Sementara: perbandingan pilihan logo. Hanya tampil di APP_ENV=local, hapus setelah logo dipilih. --}}
-    @env('local')
-        @include('partials.logo-options')
-    @endenv
-
     <section id="cara-kerja" class="py-20 px-4 sm:px-6">
         <div class="max-w-5xl mx-auto">
             <h2 class="font-display uppercase font-bold text-4xl sm:text-5xl text-slate-900 tracking-tight leading-none mb-12 max-w-xl">
