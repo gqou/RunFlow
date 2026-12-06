@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Terjadi kesalahan')
+@section('code', '500')
+@section('heading', 'Ada kesalahan di server kami')
+@section('message', 'Permintaan Anda tidak bisa diproses saat ini. Coba lagi beberapa saat lagi. Kalau terus terjadi, hubungi tim EO RunFlow.')

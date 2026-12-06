@@ -20,6 +20,14 @@ class DashboardController extends Controller
             'done'        => $user->events()->where('status_event', 'Completed')->count(),
         ];
 
+        // Ringkasan peserta untuk event yang sedang disiapkan (Pending / In Progress)
+        $activeEvents = $user->events()
+            ->whereIn('status_event', ['Pending', 'In Progress'])
+            ->withCount('peserta')
+            ->get(['id', 'target_peserta']);
+        $stats['peserta'] = (int) $activeEvents->sum('peserta_count');
+        $stats['target']  = (int) $activeEvents->sum('target_peserta');
+
         $query = $user->events()->with('progress')->withCount('peserta')->latest();
 
         if ($request->filled('status')) {

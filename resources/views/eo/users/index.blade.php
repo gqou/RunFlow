@@ -1,78 +1,96 @@
 @extends('layouts.app')
-@section('title', 'Kelola Pengguna')
+@section('title', 'Pengguna Client')
 @section('nav_users', 'active')
 
 @section('content')
 <div class="space-y-6">
-    <div>
-        <h1 class="text-2xl font-bold text-gray-900">Daftar Pengguna Client</h1>
-        <p class="text-gray-400 text-sm mt-1">Kelola status akun seluruh Client terdaftar</p>
-    </div>
+    <x-page-header title="Pengguna Client">
+        Lihat riwayat event tiap Client, atau aktifkan dan nonaktifkan akunnya.
+    </x-page-header>
 
-    <div class="card">
-        @if($users->isEmpty())
-            <div class="text-center py-20">
-                <div class="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-                    </svg>
-                </div>
-                <p class="text-gray-600 font-semibold mb-1">Belum ada pengguna Client</p>
-                <p class="text-gray-400 text-sm">Client yang mendaftar akan muncul di sini</p>
-            </div>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="text-left text-xs text-gray-400 font-semibold uppercase tracking-wider border-b border-gray-100">
-                            <th class="pb-3 pr-4">Pengguna</th>
-                            <th class="pb-3 pr-4">Instansi</th>
-                            <th class="pb-3 pr-4">Terdaftar</th>
-                            <th class="pb-3 pr-4">Status</th>
-                            <th class="pb-3"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($users as $user)
-                        <tr class="border-b border-gray-50 hover:bg-gray-50 transition-colors">
-                            <td class="py-3.5 pr-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 text-xs font-bold flex-shrink-0">
-                                        {{ strtoupper(substr($user->name, 0, 1)) }}
-                                    </div>
-                                    <div>
-                                        <p class="font-semibold text-gray-800">{{ $user->name }}</p>
-                                        <p class="text-xs text-gray-400">{{ $user->email }}</p>
-                                    </div>
+    <form method="GET" action="{{ route('eo.users.index') }}" role="search" class="sm:w-96">
+        <label for="cari-client" class="sr-only">Cari nama, email, atau instansi</label>
+        <div class="relative">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input id="cari-client" type="search" name="q" value="{{ request('q') }}" class="form-input pl-9" placeholder="Cari nama, email, atau instansi">
+        </div>
+    </form>
+
+    @if($users->isEmpty())
+        <div class="bg-white border border-dashed border-slate-300 rounded-2xl text-center py-14 px-6">
+            @if(request('q'))
+                <p class="text-slate-900 font-bold mb-1">Tidak ada Client yang cocok dengan "{{ request('q') }}"</p>
+                <p class="text-sm text-slate-600 mb-5">Coba kata kunci lain.</p>
+                <a href="{{ route('eo.users.index') }}" class="btn-secondary">Tampilkan semua Client</a>
+            @else
+                <p class="text-slate-900 font-bold mb-1">Belum ada Client terdaftar</p>
+                <p class="text-sm text-slate-600">Client yang mendaftar lewat halaman Daftar akan muncul di sini.</p>
+            @endif
+        </div>
+    @else
+        {{-- Mobile: kartu --}}
+        <ul class="md:hidden space-y-2">
+            @foreach($users as $user)
+            <li class="bg-white border border-slate-200 rounded-2xl p-4">
+                <a href="{{ route('eo.users.show', $user) }}" class="flex items-start gap-3 group">
+                    <div class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white font-bold shrink-0" aria-hidden="true">
+                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-slate-900 group-hover:text-primary-700">{{ $user->name }}</p>
+                        <p class="text-sm text-slate-600 truncate">{{ $user->clientProfile?->nama_instansi ?? $user->email }}</p>
+                        <p class="text-xs text-slate-600 mt-1">{{ $user->events_count }} event, daftar {{ $user->created_at->locale('id')->translatedFormat('d M Y') }}</p>
+                    </div>
+                    @include('eo.users.partials.status-chip')
+                </a>
+                <div class="mt-3">@include('eo.users.partials.toggle-form', ['full' => true])</div>
+            </li>
+            @endforeach
+        </ul>
+
+        {{-- Desktop: tabel --}}
+        <div class="card hidden md:block">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-slate-600 border-b border-slate-200">
+                        <th scope="col" class="pb-2 pr-4 font-semibold">Pengguna</th>
+                        <th scope="col" class="pb-2 pr-4 font-semibold">Instansi</th>
+                        <th scope="col" class="pb-2 pr-4 font-semibold text-right">Event</th>
+                        <th scope="col" class="pb-2 pr-4 font-semibold">Tanggal daftar</th>
+                        <th scope="col" class="pb-2 pr-4 font-semibold">Status</th>
+                        <th scope="col" class="pb-2"><span class="sr-only">Aksi</span></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach($users as $user)
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="py-3 pr-4">
+                            <a href="{{ route('eo.users.show', $user) }}" class="flex items-center gap-3 group">
+                                <div class="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center text-white text-sm font-bold shrink-0" aria-hidden="true">
+                                    {{ strtoupper(substr($user->name, 0, 1)) }}
                                 </div>
-                            </td>
-                            <td class="py-3.5 pr-4 text-gray-500">{{ $user->clientProfile?->nama_instansi ?? '—' }}</td>
-                            <td class="py-3.5 pr-4 text-gray-400 text-xs">{{ $user->created_at->format('d M Y') }}</td>
-                            <td class="py-3.5 pr-4">
-                                <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full {{ $user->status_akun === 'Aktif' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $user->status_akun === 'Aktif' ? 'bg-green-500' : 'bg-red-500' }}"></span>
-                                    {{ $user->status_akun }}
-                                </span>
-                            </td>
-                            <td class="py-3.5">
-                                <form method="POST" action="{{ route('eo.users.toggle-status', $user) }}">
-                                    @csrf @method('PATCH')
-                                    <button type="submit"
-                                        class="text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors {{ $user->status_akun === 'Aktif' ? 'text-red-600 hover:text-white bg-red-50 hover:bg-red-500 border border-red-200 hover:border-red-500' : 'text-green-600 hover:text-white bg-green-50 hover:bg-green-500 border border-green-200 hover:border-green-500' }}"
-                                        onclick="return confirm('Ubah status akun {{ $user->name }}?')">
-                                        {{ $user->status_akun === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan' }}
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-            <div class="mt-5 pt-4 border-t border-gray-100">
-                {{ $users->links() }}
-            </div>
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-slate-900 group-hover:text-primary-700 group-hover:underline">{{ $user->name }}</p>
+                                    <p class="text-sm text-slate-600">{{ $user->email }}</p>
+                                </div>
+                            </a>
+                        </td>
+                        <td class="py-3 pr-4 text-slate-700">{{ $user->clientProfile?->nama_instansi ?? '—' }}</td>
+                        <td class="py-3 pr-4 text-right num text-lg font-bold text-slate-900">{{ $user->events_count }}</td>
+                        <td class="py-3 pr-4 text-slate-700 tabular-nums">{{ $user->created_at->locale('id')->translatedFormat('d M Y') }}</td>
+                        <td class="py-3 pr-4">@include('eo.users.partials.status-chip')</td>
+                        <td class="py-3 text-right">@include('eo.users.partials.toggle-form')</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
+        @if($users->hasPages())
+            <div>{{ $users->links() }}</div>
         @endif
-    </div>
+    @endif
 </div>
 @endsection

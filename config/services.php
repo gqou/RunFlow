@@ -45,6 +45,8 @@ return [
         'provider' => env('LLM_PROVIDER', 'gemini'),
         'api_key'  => env('LLM_API_KEY'),
         'api_url'  => env('LLM_API_URL', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent'),
+        // Batas pertanyaan ke Asisten AI per pengguna per hari (0 = tanpa batas).
+        'daily_limit' => (int) env('LLM_DAILY_LIMIT', 30),
     ],
 
 ];

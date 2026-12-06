@@ -15,6 +15,11 @@ class Event extends Model
         'kategori_event',
         'target_peserta',
         'tanggal_event',
+        'lokasi',
+        'link_rute',
+        'lokasi_rpc',
+        'rpc_mulai',
+        'rpc_selesai',
         'file_tor',
         'status_event',
         'alasan_penolakan',
@@ -26,8 +31,42 @@ class Event extends Model
     {
         return [
             'tanggal_event' => 'date',
+            'rpc_mulai' => 'date',
+            'rpc_selesai' => 'date',
             'ditinjau_pada' => 'datetime',
         ];
+    }
+
+    /** Nomor event bergaya nomor dada pelari: #0042. */
+    public function nomorBib(): string
+    {
+        return '#' . str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    /** Waktu flag-off paling awal (dari jam start kategori), atau null kalau belum diisi. */
+    public function flagOffAt(): ?\Illuminate\Support\Carbon
+    {
+        $jam = $this->kategoriLomba->pluck('jam_start')->filter()->sort()->first();
+
+        return $jam ? $this->tanggal_event->copy()->setTimeFromTimeString($jam) : null;
+    }
+
+    /** "3–4 Januari 2027", atau null kalau jadwal race pack belum diisi. */
+    public function jadwalRpcLabel(): ?string
+    {
+        if (! $this->rpc_mulai) {
+            return null;
+        }
+        $mulai = $this->rpc_mulai->locale('id');
+        $selesai = $this->rpc_selesai?->locale('id');
+        if (! $selesai || $selesai->isSameDay($mulai)) {
+            return $mulai->translatedFormat('l, d F Y');
+        }
+        if ($mulai->isSameMonth($selesai)) {
+            return $mulai->translatedFormat('d') . '–' . $selesai->translatedFormat('d F Y');
+        }
+
+        return $mulai->translatedFormat('d M') . ' – ' . $selesai->translatedFormat('d M Y');
     }
 
     public function client(): BelongsTo

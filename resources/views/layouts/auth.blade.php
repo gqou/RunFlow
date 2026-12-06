@@ -4,32 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Masuk') — RunFlow</title>
-    <link rel="icon" type="image/svg+xml" href="/logo.svg">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Plus Jakarta Sans', 'ui-sans-serif', 'system-ui'] },
-                    colors: {
-                        primary: { 50:'#eef4ff',100:'#dbeafe',200:'#bfdbfe',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#172554',950:'#0f172a' },
-                        accent: { 50:'#fff7ed',100:'#ffedd5',400:'#fb923c',500:'#f97316',600:'#ea580c' },
-                        track: { 400:'#34d399',500:'#10b981',600:'#059669' }
-                    },
-                    boxShadow: {
-                        'auth': '0 0 0 1px rgba(15,23,42,.04), 0 2px 4px rgba(15,23,42,.04), 0 12px 40px rgba(15,23,42,.08)',
-                        'auth-lg': '0 0 0 1px rgba(15,23,42,.05), 0 4px 8px rgba(15,23,42,.04), 0 24px 64px rgba(15,23,42,.10)',
-                    }
-                }
-            }
-        }
-    </script>
+    @include('partials.head-assets')
     <style>
-        body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
-
         .auth-dot-grid {
             background-image: radial-gradient(circle, #cbd5e1 1px, transparent 1px);
             background-size: 24px 24px;
@@ -58,8 +34,8 @@
         .fade-up-2 { animation-delay: .12s; }
 
         .auth-input:focus-within {
-            border-color: #93c5fd;
-            box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+            border-color: #8f9fc4;
+            box-shadow: 0 0 0 3px rgba(52,82,143,.15);
         }
     </style>
     @stack('head')
@@ -69,12 +45,10 @@
 <div class="min-h-screen flex">
     {{-- Brand panel — minimal --}}
     <aside class="hidden lg:flex lg:w-[42%] xl:w-[40%] relative overflow-hidden flex-col justify-between p-10 xl:p-14 text-white"
-           style="background: linear-gradient(155deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%);">
+           style="background: linear-gradient(165deg, #0e1b3d 0%, #16285a 100%);">
 
         <div class="absolute inset-0 auth-grid pointer-events-none"></div>
         <div class="absolute inset-0 auth-noise pointer-events-none"></div>
-        <div class="absolute -top-32 -right-32 w-96 h-96 bg-accent-500/20 rounded-full blur-[80px]"></div>
-        <div class="absolute bottom-0 -left-20 w-72 h-72 bg-track-500/15 rounded-full blur-[60px]"></div>
 
         <svg class="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none" preserveAspectRatio="none" viewBox="0 0 500 900" fill="none">
             <path class="track-dash" d="M-30 200 C120 150 200 230 280 190 S460 240 530 210" stroke="white" stroke-width="2"/>
@@ -86,7 +60,7 @@
         </div>
 
         <div class="relative z-10 flex-1 flex flex-col justify-center py-12 fade-up fade-up-1">
-            <h1 class="text-[2rem] xl:text-[2.35rem] font-extrabold leading-[1.15] tracking-tight">
+            <h1 class="font-display text-[2.75rem] xl:text-[3.25rem] font-bold uppercase leading-[0.95] tracking-tight">
                 @yield('hero_title')
             </h1>
             <p class="mt-4 text-white/60 text-[15px] leading-relaxed max-w-sm">
@@ -126,7 +100,6 @@
     {{-- Form panel --}}
     <main class="flex-1 flex flex-col min-h-screen relative">
         <div class="absolute inset-0 auth-dot-grid opacity-40 pointer-events-none"></div>
-        <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-bl from-primary-100/60 via-transparent to-transparent pointer-events-none"></div>
 
         {{-- Mobile header --}}
         <div class="lg:hidden relative z-10 px-6 py-4 border-b border-slate-200/80 bg-white/80 backdrop-blur-md">
@@ -139,8 +112,8 @@
                     @yield('content')
                 </div>
 
-                <p class="mt-6 text-center text-xs text-slate-400">
-                    &copy; {{ date('Y') }} RunFlow · Platform Manajemen Event Lari Indonesia
+                <p class="mt-6 text-center text-xs text-slate-500">
+                    &copy; {{ date('Y') }} RunFlow, platform manajemen event lari Indonesia
                 </p>
             </div>
         </div>

@@ -4,37 +4,28 @@
     <div class="flex items-end gap-2 {{ $isMe ? 'flex-row-reverse' : '' }}"
          data-msg-id="{{ $msg->id }}"
          {{ isset($firstUnreadId) && $msg->id === $firstUnreadId ? 'id=msg-first-unread' : '' }}>
-        <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm
-            {{ $isMe ? 'bg-primary-600' : 'bg-slate-500' }}">
+        <div class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-xs {{ $isMe ? 'bg-primary-600' : 'bg-slate-500' }}">
             {{ strtoupper(substr($msg->pengirim->name, 0, 1)) }}
         </div>
         <div class="min-w-0 max-w-[75%] space-y-1">
-            <p class="text-xs text-gray-400 {{ $isMe ? 'text-right' : '' }} px-1">
-                {{ $isMe ? 'Saya' : $msg->pengirim->name }}
-                · {{ $msg->created_at->format('H:i') }}
+            <p class="text-xs text-slate-500 {{ $isMe ? 'text-right' : '' }} px-1">
+                {{ $isMe ? 'Anda' : $msg->pengirim->name }}, {{ $msg->created_at->format('H.i') }}
             </p>
-            <div class="msg-bubble px-4 py-3 text-sm leading-relaxed shadow-sm break-words
-                {{ $msg->isDeleted()
-                    ? ($isMe
-                        ? 'bg-primary-600/70 text-white/80 italic rounded-2xl rounded-br-sm'
-                        : 'bg-white text-gray-400 italic rounded-2xl rounded-bl-sm border border-gray-200')
-                    : ($isMe
-                        ? 'bg-primary-600 text-white rounded-2xl rounded-br-sm'
-                        : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200') }}">
+            <div class="msg-bubble px-4 py-3 text-sm leading-relaxed shadow-xs break-words {{ $msg->isDeleted() ? ($isMe ? 'bg-primary-600/70 text-white/80 italic rounded-2xl rounded-br-sm' : 'bg-white text-slate-500 italic rounded-2xl rounded-bl-sm border border-slate-200') : ($isMe ? 'bg-primary-600 text-white rounded-2xl rounded-br-sm' : 'bg-white text-slate-800 rounded-2xl rounded-bl-sm border border-slate-200') }}">
                 @if($msg->isDeleted())
                     <div>Pesan dihapus</div>
                 @else
                     @if($msg->attachment_path)
                         <a href="{{ route('messages.attachment', $msg) }}"
-                           class="block mb-2 {{ $isMe ? 'text-white' : 'text-gray-800' }}"
+                           class="block mb-2 {{ $isMe ? 'text-white' : 'text-slate-800' }}"
                            target="{{ $msg->attachmentIsImage() ? '_blank' : '_self' }}">
                             @if($msg->attachmentIsImage())
                                 <img src="{{ route('messages.attachment', $msg) }}"
                                      alt="{{ $msg->attachment_name }}"
                                      class="max-w-full max-h-64 rounded-xl object-contain bg-black/5">
                             @else
-                                <span class="flex items-center gap-2 rounded-xl px-3 py-2 {{ $isMe ? 'bg-white/15' : 'bg-gray-100' }}">
-                                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <span class="flex items-center gap-2 rounded-xl px-3 py-2 {{ $isMe ? 'bg-white/15' : 'bg-slate-100' }}">
+                                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.2 7.8l-6.4 6.4a2 2 0 102.8 2.8l7.1-7.1a4 4 0 10-5.7-5.7L5.9 11.3a6 6 0 108.5 8.5l5.7-5.7"/>
                                     </svg>
                                     <span class="min-w-0">
@@ -52,7 +43,7 @@
             </div>
             @if($isMe && ! $msg->isDeleted())
                 <button type="button"
-                        class="msg-delete-btn text-[11px] text-gray-400 hover:text-red-500 px-1 transition-colors"
+                        class="msg-delete-btn text-xs text-slate-500 hover:text-red-500 px-1 transition-colors"
                         data-msg-id="{{ $msg->id }}">
                     Hapus
                 </button>
@@ -61,24 +52,24 @@
     </div>
     @empty
     <div class="flex flex-col items-center justify-center h-full py-8 text-center">
-        <div class="w-12 h-12 bg-white border border-gray-200 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-sm">
-            <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="w-12 h-12 bg-white border border-slate-200 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-xs">
+            <svg class="w-6 h-6 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
             </svg>
         </div>
-        <p class="text-gray-500 font-semibold text-sm">Belum ada pesan</p>
-        <p class="text-gray-400 text-xs mt-1">Kirim pesan pertama ke EO</p>
+        <p class="text-slate-500 font-semibold text-sm">Belum ada pesan</p>
+        <p class="text-slate-500 text-xs mt-1">Kirim pesan pertama ke EO</p>
     </div>
     @endforelse
 </div>
 
-<div class="bg-white border-t border-gray-100 px-4 py-3 flex-shrink-0">
+<div class="bg-white border-t border-slate-100 px-4 py-3 shrink-0">
     <form id="msg-form" class="flex items-end gap-2" enctype="multipart/form-data">
         @csrf
         <input id="msg-file" name="attachment" type="file" class="hidden"
                accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip">
         <button type="button" id="msg-file-btn"
-                class="w-10 h-10 text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded-full flex items-center justify-center flex-shrink-0 transition-colors self-end"
+                class="w-10 h-10 text-slate-500 hover:text-primary-600 hover:bg-primary-50 rounded-full flex items-center justify-center shrink-0 transition-colors self-end"
                 title="Lampirkan gambar atau file">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.2 7.8l-6.4 6.4a2 2 0 102.8 2.8l7.1-7.1a4 4 0 10-5.7-5.7L5.9 11.3a6 6 0 108.5 8.5l5.7-5.7"/>
@@ -89,23 +80,23 @@
             rows="1"
             autocomplete="off"
             maxlength="2000"
-            class="flex-1 px-4 py-3 text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-200 placeholder-gray-400 transition-all leading-relaxed"
+            class="flex-1 px-4 py-3 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-2xl resize-none focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-200 placeholder:text-slate-400 transition-all leading-relaxed"
             placeholder="Tulis pesan ke EO…"
             oninput="this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,96)+'px';"
             style="max-height:96px; overflow-y:auto;"
         ></textarea>
         <button type="submit" id="msg-btn"
-            class="w-10 h-10 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-300 text-white rounded-full flex items-center justify-center flex-shrink-0 transition-all shadow-sm hover:shadow active:scale-95 self-end"
+            class="w-10 h-10 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-300 text-white rounded-full flex items-center justify-center shrink-0 transition-all shadow-xs hover:shadow-sm active:scale-95 self-end"
             title="Kirim">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 12h14M12 5l7 7-7 7"/>
             </svg>
         </button>
     </form>
-    <div id="msg-file-preview" class="hidden mt-2 px-2 py-1.5 bg-gray-50 rounded-lg text-xs text-gray-600 items-center gap-2">
+    <div id="msg-file-preview" class="hidden mt-2 px-2 py-1.5 bg-slate-50 rounded-lg text-xs text-slate-600 items-center gap-2">
         <span id="msg-file-name" class="truncate flex-1"></span>
         <button type="button" id="msg-file-remove" class="text-red-500 hover:text-red-700 font-semibold">Hapus</button>
     </div>
     <p id="msg-error" class="hidden text-xs text-red-600 mt-1.5 px-1"></p>
-    <p class="text-xs text-gray-400 mt-1.5 px-1">Maks. 10 MB · Enter untuk kirim, Shift+Enter untuk baris baru</p>
+    <p class="text-xs text-slate-500 mt-1.5 px-1">Maks. 10 MB · Enter untuk kirim, Shift+Enter untuk baris baru</p>
 </div>

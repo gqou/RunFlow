@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Akses ditolak')
+@section('code', '403')
+@section('heading', 'Anda tidak punya akses ke halaman ini')
+@section('message', 'Halaman ini milik akun atau peran lain. Kalau menurut Anda ini keliru, hubungi tim EO RunFlow.')

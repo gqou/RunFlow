@@ -4,41 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>RunFlow — Platform Manajemen Event Lari</title>
-    <link rel="icon" type="image/svg+xml" href="/logo.svg">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Plus Jakarta Sans', 'ui-sans-serif', 'system-ui'] },
-                    colors: {
-                        primary: { 50:'#eef4ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a',950:'#0f172a' },
-                        accent: { 50:'#fff7ed',100:'#ffedd5',400:'#fb923c',500:'#f97316',600:'#ea580c' },
-                        track: { 400:'#34d399',500:'#10b981',600:'#059669' }
-                    },
-                    boxShadow: {
-                        'auth-lg': '0 0 0 1px rgba(15,23,42,.05), 0 4px 8px rgba(15,23,42,.04), 0 24px 64px rgba(15,23,42,.10)',
-                    }
-                }
-            }
-        }
-    </script>
+    @include('partials.head-assets')
     <style>
-        body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
         html { scroll-behavior: smooth; }
 
-        .auth-grid {
-            background-image:
-                linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
-            background-size: 56px 56px;
-        }
-
-        .editorial-label {
-            letter-spacing: 0.18em;
+        /* Garis lane lintasan lari sebagai latar section gelap */
+        .lanes {
+            background-image: repeating-linear-gradient(180deg, transparent 0 63px, rgba(255,255,255,.07) 63px 65px);
         }
 
         .lane-panel { display: none; }
@@ -48,273 +20,243 @@
 <body class="bg-white text-slate-900 antialiased">
 
     {{-- Navbar --}}
-    <nav class="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <nav class="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200" aria-label="Navigasi utama">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
             <x-runflow-logo size="sm" :href="route('home')" />
             <div class="hidden md:flex items-center gap-8">
-                <a href="#cara-kerja" class="text-sm font-medium text-slate-500 hover:text-primary-600 transition-colors">Cara Kerja</a>
-                <a href="#dua-lane" class="text-sm font-medium text-slate-500 hover:text-primary-600 transition-colors">Client & EO</a>
-                <a href="#fitur" class="text-sm font-medium text-slate-500 hover:text-primary-600 transition-colors">Fitur</a>
+                <a href="#cara-kerja" class="text-sm font-medium text-slate-600 hover:text-primary-700 transition-colors">Cara kerja</a>
+                <a href="#dua-peran" class="text-sm font-medium text-slate-600 hover:text-primary-700 transition-colors">Client & EO</a>
+                <a href="#fitur" class="text-sm font-medium text-slate-600 hover:text-primary-700 transition-colors">Fitur</a>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                 @auth
                 <a href="{{ auth()->user()->role === 'EO' ? route('eo.dashboard') : route('client.dashboard') }}"
-                   class="text-sm font-semibold text-primary-600 hover:text-primary-700">Dashboard</a>
+                   class="btn-primary">Buka dashboard</a>
                 @else
-                <a href="{{ route('login') }}" class="text-sm font-semibold text-slate-600 hover:text-slate-800">Masuk</a>
-                <a href="{{ route('register') }}" class="bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm px-4 py-2 rounded-xl transition-colors">Daftar Gratis</a>
+                <a href="{{ route('login') }}" class="text-sm font-semibold text-slate-700 hover:text-slate-900 px-2 py-2">Masuk</a>
+                <a href="{{ route('register') }}" class="btn-primary whitespace-nowrap">Daftar gratis</a>
                 @endauth
             </div>
         </div>
     </nav>
 
-    {{-- Hero — editorial asymmetric --}}
-    <section class="relative overflow-hidden pt-24 pb-16 lg:pb-20 lg:pt-28" style="background: linear-gradient(155deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%);">
-        <div class="absolute inset-0 auth-grid pointer-events-none"></div>
+    {{-- Hero --}}
+    <section class="relative overflow-hidden pt-28 pb-16 lg:pt-32 lg:pb-24 bg-night-900">
+        {{-- Foto garis start: taruh file di public/images/hero-race.jpg (lebar ±2000px) dan otomatis tampil di belakang hero. --}}
+        @if(file_exists(public_path('images/hero-race.jpg')))
+            <img src="{{ asset('images/hero-race.jpg') }}" alt="" class="absolute inset-0 w-full h-full object-cover opacity-35" aria-hidden="true">
+            <div class="absolute inset-0 bg-linear-to-r from-night-900 via-night-900/85 to-night-900/40" aria-hidden="true"></div>
+        @endif
+        <div class="absolute inset-0 lanes pointer-events-none" aria-hidden="true"></div>
 
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-                {{-- Copy --}}
-                <div class="pt-4 lg:pt-8">
-                    <p class="editorial-label text-[11px] font-bold text-accent-400 uppercase mb-5">
-                        Backoffice event lari Indonesia
-                    </p>
-                    <h1 class="text-[2.5rem] sm:text-5xl lg:text-[3.25rem] font-extrabold text-white leading-[1.08] tracking-tight">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+                <div class="min-w-0">
+                    <h1 class="font-display uppercase font-bold text-white text-[3.25rem] sm:text-7xl lg:text-[5.25rem] leading-[0.92] tracking-tight">
                         Satu dashboard.<br>
                         Satu EO.<br>
-                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent-400 to-orange-300">Satu finish line.</span>
+                        Satu finish line.
                     </h1>
-                    <p class="mt-6 text-white/55 text-base sm:text-lg leading-relaxed max-w-md">
-                        RunFlow menghubungkan Client dan Event Organizer — dari upload TOR sampai race day, semua ter-track.
+                    <p class="mt-6 text-white/75 text-base sm:text-lg leading-relaxed max-w-md">
+                        Client mengajukan event lari, EO menyiapkan setiap tahapannya, dan keduanya melihat progres yang sama sampai race day.
                     </p>
                     <div class="mt-9 flex flex-col sm:flex-row gap-3">
                         <a href="{{ route('register') }}"
-                           class="inline-flex justify-center items-center bg-white text-primary-700 hover:bg-primary-50 font-bold text-sm px-7 py-3.5 rounded-xl transition-all shadow-lg shadow-black/15">
-                            Ajukan Event Pertama
+                           class="inline-flex justify-center items-center bg-white text-night-900 hover:bg-primary-50 font-bold text-sm px-7 py-3.5 rounded-xl transition-colors">
+                            Ajukan event pertama
                         </a>
                         <a href="{{ route('login') }}"
-                           class="inline-flex justify-center items-center border border-white/20 text-white/90 hover:bg-white/10 font-semibold text-sm px-7 py-3.5 rounded-xl transition-all">
-                            Masuk ke Akun
+                           class="inline-flex justify-center items-center border border-white/30 text-white hover:bg-white/10 font-semibold text-sm px-7 py-3.5 rounded-xl transition-colors">
+                            Masuk ke akun
                         </a>
                     </div>
                 </div>
 
-                {{-- Product mock --}}
-                <div class="relative lg:pl-4">
-                    <div class="absolute -inset-4 bg-white/5 rounded-3xl blur-2xl pointer-events-none"></div>
-                    <div class="relative rotate-0 sm:rotate-[-1.5deg] hover:rotate-0 transition-transform duration-500">
-                        <div class="bg-slate-100 rounded-2xl p-2 shadow-auth-lg border border-white/10">
-                            {{-- Browser chrome --}}
-                            <div class="bg-white rounded-xl overflow-hidden border border-slate-200">
-                                <div class="flex items-center gap-2 px-4 py-2.5 border-b border-slate-100 bg-slate-50">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-red-400/80"></span>
-                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
-                                    <span class="w-2.5 h-2.5 rounded-full bg-track-400/80"></span>
-                                    <span class="ml-3 text-[10px] text-slate-400 font-medium">runflow.app/client/dashboard</span>
-                                </div>
-                                <div class="p-3 sm:p-4">
-                                    <x-mockups.client-dashboard-preview compact :max-events="1" />
-                                </div>
+                {{-- Cuplikan produk + nomor bib hitung mundur --}}
+                <div class="relative min-w-0 lg:pl-4">
+                    <div class="bg-slate-100 rounded-2xl p-2 shadow-auth-lg">
+                        <div class="bg-white rounded-xl overflow-hidden border border-slate-200">
+                            <div class="flex items-center gap-2 px-4 py-2.5 border-b border-slate-100 bg-slate-50" aria-hidden="true">
+                                <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                                <span class="ml-3 text-xs text-slate-500 truncate">runflow.app/client/dashboard</span>
+                            </div>
+                            <div class="p-3 sm:p-4 bg-slate-50">
+                                <x-mockups.client-dashboard-preview compact :max-events="2" />
                             </div>
                         </div>
                     </div>
+                    <div class="bib absolute -bottom-6 -left-2 sm:-left-6 rotate-[-4deg] shadow-lg" aria-hidden="true">
+                        <span class="text-xs font-semibold text-slate-600">Jakarta Corporate Run</span>
+                        <span class="num text-5xl font-bold leading-none mt-0.5">D-72</span>
+                    </div>
                 </div>
             </div>
         </div>
     </section>
 
-    {{-- Pull quote --}}
-    <section class="py-14 bg-slate-50 border-y border-slate-200">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6">
-            <blockquote class="border-l-4 border-primary-600 pl-6 sm:pl-8">
-                <p class="text-xl sm:text-2xl font-medium text-slate-800 leading-relaxed italic">
-                    "Dulu progress event kami spread di 4 WhatsApp group. Sekarang cukup buka RunFlow."
-                </p>
-                <footer class="mt-5 flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-bold text-sm">B</div>
-                    <div>
-                        <p class="text-sm font-bold text-slate-900">PIC Corporate Run</p>
-                        <p class="text-xs text-slate-500">Client BUMN · Jakarta</p>
-                    </div>
-                </footer>
-            </blockquote>
-        </div>
-    </section>
+    {{-- Cara kerja: urutan nyata dari pengajuan sampai race day --}}
+    {{-- Sementara: perbandingan pilihan logo. Hanya tampil di APP_ENV=local, hapus setelah logo dipilih. --}}
+    @env('local')
+        @include('partials.logo-options')
+    @endenv
 
-    {{-- Cara kerja — timeline --}}
     <section id="cara-kerja" class="py-20 px-4 sm:px-6">
         <div class="max-w-5xl mx-auto">
-            <p class="editorial-label text-[11px] font-bold text-accent-500 uppercase mb-3">Cara Kerja</p>
-            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-14 max-w-lg">
-                Dari TOR upload sampai race day
+            <h2 class="font-display uppercase font-bold text-4xl sm:text-5xl text-slate-900 tracking-tight leading-none mb-12 max-w-xl">
+                Dari pengajuan sampai race day
             </h2>
 
-            <div class="grid md:grid-cols-3 gap-8 md:gap-6 relative">
-                <div class="hidden md:block absolute top-8 left-[16.67%] right-[16.67%] h-px bg-primary-200"></div>
-
-                <div class="relative">
-                    <div class="w-16 h-16 rounded-2xl bg-primary-600 text-white flex items-center justify-center text-2xl font-extrabold mb-5 shadow-md shadow-primary-600/20">01</div>
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">Client ajukan</h3>
-                    <p class="text-slate-500 text-sm leading-relaxed">Buat event, upload TOR, tentukan kategori lomba dan kuota peserta. EO langsung menerima notifikasi.</p>
-                </div>
-                <div class="relative">
-                    <div class="w-16 h-16 rounded-2xl bg-white border-2 border-primary-600 text-primary-600 flex items-center justify-center text-2xl font-extrabold mb-5">02</div>
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">EO proses</h3>
-                    <p class="text-slate-500 text-sm leading-relaxed">Kelola tahapan dengan drag-and-drop, update progress, dan komunikasi langsung dengan Client per event.</p>
-                </div>
-                <div class="relative">
-                    <div class="w-16 h-16 rounded-2xl bg-white border-2 border-primary-200 text-primary-400 flex items-center justify-center text-2xl font-extrabold mb-5">03</div>
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">Race day siap</h3>
-                    <p class="text-slate-500 text-sm leading-relaxed">Import peserta via CSV, pantau demografi real-time, dan pastikan semua tahapan selesai sebelum hari-H.</p>
-                </div>
-            </div>
+            <ol class="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-6">
+                @foreach([
+                    ['Start', 'Client mengajukan', 'Buat event, unggah TOR, tentukan kategori lomba dan kuota peserta. EO langsung menerima notifikasi.'],
+                    ['Lap', 'EO menyiapkan', 'EO menyusun tahapan, menandai yang sudah selesai, dan berdiskusi dengan Client di halaman event yang sama.'],
+                    ['Finish', 'Race day siap', 'Peserta diimpor dari CSV, demografi terlihat di dashboard, dan semua tahapan selesai sebelum hari-H.'],
+                ] as $i => [$marker, $title, $body])
+                <li class="border-t-4 {{ $i === 2 ? 'border-accent-500' : 'border-slate-900' }} pt-5">
+                    <p class="num text-xl font-bold text-slate-500">{{ $marker }}</p>
+                    <h3 class="text-lg font-bold text-slate-900 mt-1 mb-2">{{ $title }}</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed">{{ $body }}</p>
+                </li>
+                @endforeach
+            </ol>
         </div>
     </section>
 
-    {{-- Dua lane — Client vs EO --}}
-    <section id="dua-lane" class="py-20 px-4 sm:px-6 bg-primary-50/60 border-y border-primary-100">
+    {{-- Dua peran --}}
+    <section id="dua-peran" class="py-20 px-4 sm:px-6 bg-slate-50 border-y border-slate-200">
         <div class="max-w-6xl mx-auto">
             <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">
-                <div>
-                    <p class="editorial-label text-[11px] font-bold text-accent-500 uppercase mb-3">Dua Lane</p>
-                    <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Satu platform, dua peran</h2>
-                </div>
-                <div class="inline-flex bg-white border border-slate-200 rounded-xl p-1 self-start lg:self-auto" role="tablist">
-                    <button type="button" role="tab" aria-selected="true" data-lane="client"
-                        class="lane-tab px-5 py-2 rounded-lg text-sm font-bold transition-all bg-primary-600 text-white shadow-sm">
+                <h2 class="font-display uppercase font-bold text-4xl sm:text-5xl text-slate-900 tracking-tight leading-none">Satu platform, dua peran</h2>
+                <div class="inline-flex bg-white border border-slate-200 rounded-xl p-1 self-start lg:self-auto" role="tablist" aria-label="Pilih peran">
+                    <button type="button" role="tab" id="tab-client" aria-controls="panel-client" aria-selected="true" data-lane="client"
+                        class="lane-tab px-5 py-2 rounded-lg text-sm font-bold transition-colors bg-slate-900 text-white">
                         Client
                     </button>
-                    <button type="button" role="tab" aria-selected="false" data-lane="eo"
-                        class="lane-tab px-5 py-2 rounded-lg text-sm font-bold transition-all text-slate-500 hover:text-slate-800">
+                    <button type="button" role="tab" id="tab-eo" aria-controls="panel-eo" aria-selected="false" data-lane="eo"
+                        class="lane-tab px-5 py-2 rounded-lg text-sm font-bold transition-colors text-slate-600 hover:text-slate-900">
                         Event Organizer
                     </button>
                 </div>
             </div>
 
-            {{-- Client panel --}}
-            <div id="panel-client" class="lane-panel active">
-                <div class="grid lg:grid-cols-2 gap-10 items-center">
-                    <div>
-                        <h3 class="text-2xl font-extrabold text-slate-900 mb-4">Ajukan, pantau, komunikasi</h3>
-                        <p class="text-slate-500 leading-relaxed mb-6">Sebagai Client, Anda mengajukan event lari dan memantau setiap tahapan tanpa perlu mengejar EO lewat chat terpisah.</p>
+            {{-- Panel Client: percakapan dengan EO (berbeda dari cuplikan dashboard di hero) --}}
+            <div id="panel-client" class="lane-panel active" role="tabpanel" aria-labelledby="tab-client">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+                    <div class="min-w-0">
+                        <h3 class="text-2xl font-bold text-slate-900 mb-3">Ajukan, pantau, diskusikan</h3>
+                        <p class="text-slate-600 leading-relaxed mb-6 max-w-prose">Client mengajukan event dan melihat setiap tahapan bergerak, tanpa perlu menanyakan kabar ke EO lewat grup chat terpisah.</p>
                         <ul class="space-y-3">
-                            <li class="flex items-start gap-3 text-sm text-slate-600">
-                                <svg class="w-5 h-5 text-track-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                Buat event & upload dokumen TOR
+                            @foreach(['Buat event dan unggah dokumen TOR', 'Lihat tahapan penyelenggaraan saat EO memperbaruinya', 'Diskusi dengan EO di halaman event', 'Tanya asisten AI tentang data peserta'] as $item)
+                            <li class="flex items-start gap-3 text-sm text-slate-700">
+                                <svg class="w-5 h-5 text-primary-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                {{ $item }}
                             </li>
-                            <li class="flex items-start gap-3 text-sm text-slate-600">
-                                <svg class="w-5 h-5 text-track-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                Lihat progress penyelenggaraan real-time
-                            </li>
-                            <li class="flex items-start gap-3 text-sm text-slate-600">
-                                <svg class="w-5 h-5 text-track-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                Chat langsung dengan EO per event
-                            </li>
-                        </ul>
-                    </div>
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-auth-lg p-4 overflow-hidden">
-                        <x-mockups.client-dashboard-preview :max-events="3" />
-                    </div>
-                </div>
-            </div>
-
-            {{-- EO panel --}}
-            <div id="panel-eo" class="lane-panel">
-                <div class="grid lg:grid-cols-2 gap-10 items-center">
-                    <div>
-                        <h3 class="text-2xl font-extrabold text-slate-900 mb-4">Kelola, eksekusi, deliver</h3>
-                        <p class="text-slate-500 leading-relaxed mb-6">Sebagai EO, Anda menerima event dari Client, mengatur tahapan penyelenggaraan, dan mengelola data peserta hingga race day.</p>
-                        <ul class="space-y-3">
-                            <li class="flex items-start gap-3 text-sm text-slate-600">
-                                <svg class="w-5 h-5 text-track-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                Drag-and-drop tahapan progress event
-                            </li>
-                            <li class="flex items-start gap-3 text-sm text-slate-600">
-                                <svg class="w-5 h-5 text-track-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                Import peserta via CSV & analisis demografi
-                            </li>
-                            <li class="flex items-start gap-3 text-sm text-slate-600">
-                                <svg class="w-5 h-5 text-track-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                Kelola semua event dari berbagai Client
-                            </li>
-                        </ul>
-                    </div>
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-auth-lg p-4">
-                        <p class="text-xs font-bold text-slate-800 mb-3">Progress — Jakarta Corporate Run</p>
-                        <div class="space-y-2">
-                            @foreach([['TOR & Kontrak', true], ['Registrasi Dibuka', true], ['Desain Medali', true], ['Race Pack', false], ['Briefing EO', false]] as [$step, $done])
-                            <div class="flex items-center gap-3 p-2.5 rounded-lg {{ $done ? 'bg-primary-50 border border-primary-100' : 'bg-slate-50 border border-slate-100' }}">
-                                <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 {{ $done ? 'bg-track-500 text-white' : 'bg-slate-200 text-slate-400' }}">
-                                    @if($done)
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
-                                    @else
-                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                    @endif
-                                </span>
-                                <span class="text-xs font-medium {{ $done ? 'text-slate-800' : 'text-slate-400' }}">{{ $step }}</span>
-                            </div>
                             @endforeach
+                        </ul>
+                    </div>
+                    <div class="min-w-0 bg-white rounded-2xl border border-slate-200 shadow-auth p-5" aria-hidden="true">
+                        <p class="text-sm font-bold text-slate-900">Jakarta Corporate Run 2026</p>
+                        <p class="text-xs text-slate-500 mb-4">Diskusi dengan EO</p>
+                        <div class="space-y-3 text-sm">
+                            <div class="max-w-[85%] bg-slate-100 text-slate-800 rounded-2xl rounded-tl-sm px-4 py-2.5">
+                                Desain medali finisher sudah final. Race pack mulai diproduksi minggu depan.
+                                <p class="text-xs text-slate-500 mt-1">EO, 09.12</p>
+                            </div>
+                            <div class="max-w-[85%] ml-auto bg-primary-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5">
+                                Siap. Kuota 10K masih bisa ditambah 200 slot?
+                                <p class="text-xs text-white/70 mt-1">Anda, 09.20</p>
+                            </div>
+                            <div class="max-w-[85%] bg-slate-100 text-slate-800 rounded-2xl rounded-tl-sm px-4 py-2.5">
+                                Bisa. Tahapan "Registrasi" kami buka lagi sampai 1 Maret.
+                                <p class="text-xs text-slate-500 mt-1">EO, 09.31</p>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            {{-- Panel EO --}}
+            <div id="panel-eo" class="lane-panel" role="tabpanel" aria-labelledby="tab-eo">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+                    <div class="min-w-0">
+                        <h3 class="text-2xl font-bold text-slate-900 mb-3">Susun, kerjakan, tuntaskan</h3>
+                        <p class="text-slate-600 leading-relaxed mb-6 max-w-prose">EO meninjau pengajuan dari Client, menyusun tahapan penyelenggaraan, dan mengelola data peserta hingga race day.</p>
+                        <ul class="space-y-3">
+                            @foreach(['Atur urutan tahapan dengan drag-and-drop', 'Impor peserta dari CSV dan lihat demografinya', 'Kelola event dari banyak Client sekaligus'] as $item)
+                            <li class="flex items-start gap-3 text-sm text-slate-700">
+                                <svg class="w-5 h-5 text-primary-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                {{ $item }}
+                            </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <div class="min-w-0 bg-white rounded-2xl border border-slate-200 shadow-auth p-5" aria-hidden="true">
+                        <div class="flex items-baseline justify-between mb-4">
+                            <p class="text-sm font-bold text-slate-900">Tahapan, Jakarta Corporate Run</p>
+                            <p class="text-xs text-slate-600 tabular-nums">3 dari 5 selesai</p>
+                        </div>
+                        <ol class="space-y-2">
+                            @foreach([['TOR & kontrak', true], ['Registrasi dibuka', true], ['Desain medali', true], ['Produksi race pack', false], ['Briefing marshal', false]] as $n => [$step, $done])
+                            <li class="flex items-center gap-3 p-2.5 rounded-lg border {{ $done ? 'bg-white border-slate-200' : 'bg-slate-50 border-dashed border-slate-300' }}">
+                                <span class="num w-6 text-center text-lg font-bold {{ $done ? 'text-slate-900' : 'text-slate-500' }}">{{ $n + 1 }}</span>
+                                <span class="text-sm flex-1 {{ $done ? 'text-slate-900 font-medium' : 'text-slate-500' }}">{{ $step }}</span>
+                                @if($done)
+                                <svg class="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                                @endif
+                            </li>
+                            @endforeach
+                        </ol>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
-    {{-- Fitur — editorial columns --}}
+    {{-- Fitur --}}
     <section id="fitur" class="py-20 px-4 sm:px-6">
         <div class="max-w-5xl mx-auto">
-            <p class="editorial-label text-[11px] font-bold text-accent-500 uppercase mb-3">Fitur</p>
-            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-12">Yang ada di dalam RunFlow</h2>
+            <h2 class="font-display uppercase font-bold text-4xl sm:text-5xl text-slate-900 tracking-tight leading-none mb-12">Yang ada di dalam RunFlow</h2>
 
-            <div class="grid sm:grid-cols-2 gap-x-12 gap-y-10">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-10">
+                @foreach([
+                    ['Manajemen event', 'Buat event, unggah TOR, tentukan kategori lomba dan kuota. Semua informasi event ada di satu halaman.'],
+                    ['Data peserta', 'Impor peserta dari CSV, lihat demografi gender dan usia, lalu saring per kategori lomba.'],
+                    ['Tahapan penyelenggaraan', 'Pantau setiap tahapan dari TOR sampai race day. Urutannya bisa diatur sesuai kebutuhan event.'],
+                    ['Diskusi per event', 'Client dan EO berdiskusi langsung di halaman event, lengkap dengan lampiran.'],
+                    ['Dashboard peserta', 'Grafik gender dan usia peserta dari data registrasi, dalam satu tampilan.'],
+                    ['Asisten AI', 'Tanyakan tren pendaftaran, demografi, atau rekomendasi promosi berdasarkan data event Anda.'],
+                ] as [$title, $body])
                 <article class="border-t border-slate-200 pt-6">
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">Manajemen Event</h3>
-                    <p class="text-slate-500 text-sm leading-relaxed">Buat event, upload TOR, definisikan kategori lomba & kuota. Semua informasi event dalam satu halaman terpadu.</p>
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">{{ $title }}</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed">{{ $body }}</p>
                 </article>
-                <article class="border-t border-slate-200 pt-6">
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">Data Peserta</h3>
-                    <p class="text-slate-500 text-sm leading-relaxed">Import peserta via CSV, lihat demografi gender & usia lewat grafik interaktif, filter per kategori lomba.</p>
-                </article>
-                <article class="border-t border-slate-200 pt-6">
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">Progress Tracking</h3>
-                    <p class="text-slate-500 text-sm leading-relaxed">Pantau 8+ tahapan penyelenggaraan dengan drag-and-drop. Buat template tahapan khusus untuk setiap event.</p>
-                </article>
-                <article class="border-t border-slate-200 pt-6">
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">Komunikasi Langsung</h3>
-                    <p class="text-slate-500 text-sm leading-relaxed">Pesan built-in antara Client dan EO per event. Tidak perlu pindah ke WhatsApp atau email.</p>
-                </article>
-                <article class="border-t border-slate-200 pt-6">
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">Dashboard Analitik</h3>
-                    <p class="text-slate-500 text-sm leading-relaxed">Grafik gender dan usia peserta yang interaktif. Semua data registrasi dalam satu tampilan.</p>
-                </article>
-                <article class="border-t border-slate-200 pt-6">
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">AI Analytics</h3>
-                    <p class="text-slate-500 text-sm leading-relaxed">Tanya AI tentang performa event — tren pendaftaran, demografi, dan rekomendasi strategi.</p>
-                </article>
+                @endforeach
             </div>
         </div>
     </section>
 
-    {{-- CTA --}}
-    <section class="py-16 px-4 sm:px-6">
-        <div class="max-w-5xl mx-auto rounded-2xl bg-gradient-to-r from-primary-600 to-primary-700 px-8 py-12 sm:px-12 sm:py-14 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-8">
-            <div>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Event berikutnya dimulai dari sini.</h2>
-                <p class="text-primary-200 text-sm mt-2 max-w-md">Daftar gratis sebagai Client dan ajukan event lari pertama Anda.</p>
+    {{-- Ajakan --}}
+    <section class="px-4 sm:px-6 pb-16">
+        <div class="relative overflow-hidden max-w-5xl mx-auto rounded-2xl bg-night-900 px-8 py-12 sm:px-12 sm:py-14 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-8">
+            <div class="absolute inset-0 lanes pointer-events-none" aria-hidden="true"></div>
+            <div class="relative">
+                <h2 class="font-display uppercase font-bold text-3xl sm:text-4xl text-white tracking-tight leading-none">Event berikutnya dimulai di sini</h2>
+                <p class="text-white/75 text-sm mt-3 max-w-md">Daftar sebagai Client dan ajukan event lari pertama Anda. Gratis.</p>
             </div>
             <a href="{{ route('register') }}"
-               class="inline-flex justify-center items-center shrink-0 bg-white text-primary-700 hover:bg-primary-50 font-bold text-sm px-8 py-3.5 rounded-xl transition-all shadow-lg shadow-black/10">
-                Daftar Sekarang — Gratis
+               class="relative inline-flex justify-center items-center shrink-0 bg-white text-night-900 hover:bg-primary-50 font-bold text-sm px-8 py-3.5 rounded-xl transition-colors">
+                Daftar gratis
             </a>
         </div>
     </section>
 
     {{-- Footer --}}
-    <footer class="py-10 bg-slate-950 border-t border-slate-800">
+    <footer class="py-10 bg-night-900">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <x-runflow-logo size="sm" variant="light" :href="route('home')" />
-            <div class="flex items-center gap-6 text-sm text-slate-500">
+            <div class="flex items-center gap-6 text-sm text-white/70">
                 <a href="{{ route('login') }}" class="hover:text-white transition-colors">Masuk</a>
                 <a href="{{ route('register') }}" class="hover:text-white transition-colors">Daftar</a>
                 <span>&copy; {{ date('Y') }} RunFlow</span>
@@ -329,10 +271,9 @@
                 document.querySelectorAll('.lane-tab').forEach(t => {
                     const active = t.dataset.lane === lane;
                     t.setAttribute('aria-selected', active);
-                    t.classList.toggle('bg-primary-600', active);
+                    t.classList.toggle('bg-slate-900', active);
                     t.classList.toggle('text-white', active);
-                    t.classList.toggle('shadow-sm', active);
-                    t.classList.toggle('text-slate-500', !active);
+                    t.classList.toggle('text-slate-600', !active);
                 });
                 document.querySelectorAll('.lane-panel').forEach(p => p.classList.remove('active'));
                 document.getElementById('panel-' + lane).classList.add('active');

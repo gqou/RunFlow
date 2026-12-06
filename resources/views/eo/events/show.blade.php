@@ -5,298 +5,345 @@
 @section('content')
 <div class="space-y-6">
 
-    {{-- Header --}}
-    <div class="flex items-start justify-between flex-wrap gap-4">
-        <div class="flex items-center gap-3">
-            <a href="{{ route('eo.dashboard') }}" class="w-9 h-9 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-600 hover:border-gray-300 transition-all shadow-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-            </a>
-            <div>
-                <h1 class="text-2xl font-bold text-gray-900">{{ $event->nama_event }}</h1>
-                <p class="text-gray-400 text-sm mt-0.5 flex items-center gap-2">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                    {{ $event->client->name }}
-                    <span class="text-gray-300">·</span>
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                    {{ $event->tanggal_event->format('d M Y') }}
-                </p>
-            </div>
-        </div>
+    @php
+        $clientName = $event->client->clientProfile?->nama_instansi ?? $event->client->name;
+        $done  = $event->progress->where('status_tahapan', 'Done')->count();
+        $total = $event->progress->count();
+        $pct = $event->target_peserta > 0 ? min(100, round($stats['jumlah_peserta'] / $event->target_peserta * 100)) : 0;
+        $daysUntil = (int) now()->startOfDay()->diffInDays($event->tanggal_event, false);
+        $isActive = !in_array($event->status_event, ['Completed', 'Rejected']);
+    @endphp
 
-        <div class="flex items-center gap-2 flex-wrap">
-            <button type="button" data-drawer-open="drawer-chat-client"
-                class="relative inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm hover:shadow">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
-                </svg>
-                Pesan Client
+    <x-page-header :title="$event->nama_event" :back="route('eo.dashboard')" back-label="Kembali ke dashboard">
+        <span class="num text-base font-bold text-slate-900 px-1.5 border border-slate-900 rounded-sm leading-tight" title="Nomor event">{{ $event->nomorBib() }}</span>
+        <span>{{ $clientName }}</span>
+        <span>{{ $event->kategori_event }}</span>
+        <span>{{ $event->tanggal_event->locale('id')->translatedFormat('l, d F Y') }}</span>
+        @include('components.status-badge', ['status' => $event->status_event])
+        <x-slot:actions>
+            <button type="button" data-drawer-open="drawer-chat-client" class="btn-secondary relative">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                Diskusi dengan Client
                 @if($firstUnreadId)
-                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 border-2 border-white rounded-full"></span>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-accent-500 border-2 border-white rounded-full"></span>
+                    <span class="sr-only">(ada pesan baru)</span>
                 @endif
             </button>
+        </x-slot:actions>
+    </x-page-header>
 
-            @if($event->isPending())
-                <form method="POST" action="{{ route('eo.events.approve', $event) }}">
-                    @csrf
-                    <button type="submit" class="inline-flex items-center gap-2 bg-track-500 hover:bg-track-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm">
-                        Setujui
-                    </button>
-                </form>
-                <button type="button" onclick="document.getElementById('reject-form') && (document.getElementById('reject-form').dataset.mode = ''); document.getElementById('reject-modal').classList.remove('hidden')"
-                    class="inline-flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm">
-                    Tolak
-                </button>
-            @elseif($event->isRejected())
-                <form method="POST" action="{{ route('eo.events.unreject', $event) }}"
-                    onsubmit="return confirm('Batalkan penolakan dan aktifkan kembali event ini sebagai In Progress?')">
-                    @csrf
-                    <button type="submit" class="inline-flex items-center gap-2 bg-track-500 hover:bg-track-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm">
-                        Batalkan Penolakan
-                    </button>
-                </form>
-                @include('components.status-badge', ['status' => $event->status_event])
-            @elseif($event->isInProgress())
-                @php $canComplete = $event->canBeCompleted(); @endphp
-                <div class="flex flex-col items-end gap-1.5">
-                    <form method="POST" action="{{ route('eo.events.update-status', $event) }}" id="eo-status-form" class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
-                        @csrf @method('PATCH')
-                        <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <select name="status_event" id="eo-status-select" class="text-sm border-0 focus:outline-none focus:ring-0 bg-transparent font-medium text-gray-700 pr-6 py-0.5">
-                            <option value="In Progress" selected>In Progress</option>
-                            @foreach($event->allowedTransitions() as $s)
-                                <option value="{{ $s }}" @disabled($s === 'Completed' && ! $canComplete)>
-                                    {{ $s }}{{ $s === 'Completed' && ! $canComplete ? ' (belum siap)' : '' }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <input type="hidden" name="alasan_penolakan" id="eo-reject-reason" value="">
-                        <button type="submit" class="btn-primary text-xs py-1.5 px-3">Simpan Status Event</button>
-                    </form>
-                    @if(! $canComplete)
-                        <p class="text-xs text-amber-700 max-w-sm text-right">
-                            Complete membutuhkan data peserta dan semua progress berstatus Done.
-                        </p>
-                    @endif
-                </div>
-            @else
-                @include('components.status-badge', ['status' => $event->status_event])
+    {{-- Keputusan / status event: satu panel aksi yang jelas --}}
+    @if($event->isPending())
+    <section class="bg-white border border-accent-200 border-l-4 border-l-accent-500 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" aria-labelledby="h-keputusan">
+        <div>
+            <h2 id="h-keputusan" class="font-bold text-slate-900">Pengajuan baru menunggu keputusan Anda</h2>
+            <p class="text-sm text-slate-600 mt-1">Periksa info event dan dokumen TOR. Client akan diberi tahu setelah Anda memutuskan.</p>
+        </div>
+        <div class="flex gap-2 shrink-0">
+            <button type="button" onclick="document.getElementById('reject-form') && (document.getElementById('reject-form').dataset.mode = ''); document.getElementById('reject-modal').classList.remove('hidden'); document.getElementById('reject-modal-reason')?.focus()"
+                class="btn-secondary text-red-700 border-red-300 hover:bg-red-50">
+                Tolak
+            </button>
+            <form method="POST" action="{{ route('eo.events.approve', $event) }}">
+                @csrf
+                <button type="submit" class="btn-primary">Setujui event</button>
+            </form>
+        </div>
+    </section>
+    @elseif($event->isRejected())
+    <section class="bg-white border border-slate-200 border-l-4 border-l-red-600 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" role="alert">
+        <div>
+            <h2 class="font-bold text-slate-900">Event ini ditolak</h2>
+            @if($event->alasan_penolakan)
+                <p class="text-sm text-slate-700 mt-1">{{ $event->alasan_penolakan }}</p>
             @endif
         </div>
-    </div>
-
-    @if($event->isRejected() && $event->alasan_penolakan)
-    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-        <p class="font-semibold">Event ditolak</p>
-        <p class="mt-1">{{ $event->alasan_penolakan }}</p>
-    </div>
+        <form method="POST" action="{{ route('eo.events.unreject', $event) }}" class="shrink-0"
+            data-confirm="Aktifkan kembali event ini?" data-confirm-detail="Status event akan berubah dari Rejected menjadi In Progress dan Client akan diberi tahu." data-confirm-label="Aktifkan kembali" data-confirm-danger="false">
+            @csrf
+            <button type="submit" class="btn-secondary">Batalkan penolakan</button>
+        </form>
+    </section>
+    @elseif($event->isInProgress())
+    @php $canComplete = $event->canBeCompleted(); @endphp
+    <section class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4" aria-labelledby="h-status">
+        <div>
+            <h2 id="h-status" class="font-bold text-slate-900">Status event</h2>
+            @if(! $canComplete)
+                <p class="text-sm text-slate-600 mt-1">Event bisa ditandai selesai setelah data peserta diunggah dan semua tahapan berstatus Done.</p>
+            @else
+                <p class="text-sm text-slate-600 mt-1">Semua syarat terpenuhi. Event siap ditandai selesai.</p>
+            @endif
+        </div>
+        <form method="POST" action="{{ route('eo.events.update-status', $event) }}" id="eo-status-form" class="flex items-center gap-2 w-full md:w-auto shrink-0">
+            @csrf @method('PATCH')
+            <label for="eo-status-select" class="sr-only">Ubah status event</label>
+            <select name="status_event" id="eo-status-select" class="form-input flex-1 min-w-0 md:w-52 md:flex-none">
+                <option value="In Progress" selected>In Progress</option>
+                @foreach($event->allowedTransitions() as $s)
+                    <option value="{{ $s }}" @disabled($s === 'Completed' && ! $canComplete)>
+                        {{ $s }}{{ $s === 'Completed' && ! $canComplete ? ' (belum siap)' : '' }}
+                    </option>
+                @endforeach
+            </select>
+            <input type="hidden" name="alasan_penolakan" id="eo-reject-reason" value="">
+            <button type="submit" class="btn-primary whitespace-nowrap">Simpan status</button>
+        </form>
+    </section>
     @endif
 
     @if($event->review)
-    <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <p class="font-semibold">Review Client: {{ $event->review->rating }}/5</p>
-        @if($event->review->komentar)
-            <p class="mt-1">{{ $event->review->komentar }}</p>
-        @endif
-    </div>
+    <section class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex items-start gap-4" aria-label="Penilaian dari Client">
+        <p class="flex items-baseline gap-1 shrink-0">
+            <span class="num text-4xl font-bold text-slate-900">{{ $event->review->rating }}</span>
+            <span class="num text-lg font-semibold text-slate-500">/ 5</span>
+        </p>
+        <div>
+            <h2 class="font-bold text-slate-900">Penilaian dari Client</h2>
+            @if($event->review->komentar)
+                <p class="text-sm text-slate-700 mt-1">{{ $event->review->komentar }}</p>
+            @endif
+        </div>
+    </section>
     @endif
 
-    {{-- Reject Modal (Pending reject + In Progress → Rejected) --}}
-    <div id="reject-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-4">
-        <div class="absolute inset-0 bg-slate-900/40" onclick="document.getElementById('reject-modal').classList.add('hidden')"></div>
-        <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-            <h3 class="text-lg font-bold text-gray-900 mb-2">Tolak Pengajuan Event</h3>
-            <p class="text-sm text-gray-500 mb-4">Alasan penolakan akan dikirim ke Client.</p>
+    {{-- Modal tolak (Pending → Rejected, atau In Progress → Rejected) --}}
+    <div id="reject-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="reject-title">
+        <div class="absolute inset-0 bg-night-900/50" onclick="document.getElementById('reject-modal').classList.add('hidden')"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <h2 id="reject-title" class="text-lg font-bold text-slate-900">Tolak event ini?</h2>
+            <p class="text-sm text-slate-600 mt-1 mb-4">Alasan Anda akan dikirim ke Client agar mereka bisa memperbaiki pengajuan.</p>
             <form method="POST" action="{{ route('eo.events.reject', $event) }}" id="reject-form" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="form-label">Alasan Penolakan <span class="text-red-500">*</span></label>
+                    <label for="reject-modal-reason" class="form-label">Alasan penolakan <span class="text-red-600" aria-hidden="true">*</span></label>
                     <textarea name="alasan_penolakan" id="reject-modal-reason" rows="4" required minlength="10" maxlength="1000"
-                        class="form-input" placeholder="Jelaskan alasan penolakan minimal 10 karakter...">{{ old('alasan_penolakan') }}</textarea>
+                        class="form-input" placeholder="Contoh: Tanggal event bentrok dengan event lain di lokasi yang sama.">{{ old('alasan_penolakan') }}</textarea>
+                    <p class="text-xs text-slate-600 mt-1">Minimal 10 karakter.</p>
                     @error('alasan_penolakan')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                        <p class="text-sm text-red-700 mt-1">{{ $message }}</p>
                     @enderror
                 </div>
                 <div class="flex gap-2 justify-end">
-                    <button type="button" onclick="document.getElementById('reject-modal').classList.add('hidden')" class="btn-secondary text-sm">Batal</button>
-                    <button type="submit" class="bg-red-500 hover:bg-red-600 text-white text-sm font-semibold px-4 py-2 rounded-xl">Tolak Event</button>
+                    <button type="button" onclick="document.getElementById('reject-modal').classList.add('hidden')" class="btn-secondary">Batal</button>
+                    <button type="submit" class="btn-danger">Tolak event</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {{-- Left --}}
-        <div class="lg:col-span-2 space-y-6">
+    {{-- Angka utama --}}
+    <dl class="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-2xl overflow-hidden divide-x divide-y lg:divide-y-0 divide-slate-200">
+        <div class="px-5 py-4">
+            <dt class="text-sm text-slate-600">Peserta terdaftar</dt>
+            <dd class="mt-1 flex items-baseline gap-1.5">
+                <span class="num text-4xl font-bold text-slate-900">{{ number_format($stats['jumlah_peserta'], 0, ',', '.') }}</span>
+                <span class="num text-lg font-semibold text-slate-500">/ {{ number_format($event->target_peserta, 0, ',', '.') }}</span>
+            </dd>
+            <div class="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden" role="img" aria-label="{{ $pct }}% dari target">
+                <div class="h-full bg-primary-600 rounded-full" style="width: {{ $pct }}%"></div>
+            </div>
+        </div>
+        <div class="px-5 py-4">
+            <dt class="text-sm text-slate-600">Tahapan selesai</dt>
+            <dd class="mt-1 flex items-baseline gap-1.5">
+                <span class="num text-4xl font-bold text-slate-900" id="stat-tahapan-done">{{ $done }}</span>
+                <span class="num text-lg font-semibold text-slate-500">/ {{ $total }}</span>
+            </dd>
+        </div>
+        <div class="px-5 py-4">
+            <dt class="text-sm text-slate-600">Kategori lomba</dt>
+            <dd class="num text-4xl font-bold text-slate-900 mt-1">{{ $event->kategoriLomba->count() }}</dd>
+        </div>
+        <div class="px-5 py-4">
+            <dt class="text-sm text-slate-600">Menuju race day</dt>
+            <x-race-countdown :event="$event" />
+        </div>
+    </dl>
 
-            {{-- Info Event --}}
-            <div class="card">
-                <h2 class="text-lg font-bold text-gray-900 mb-4">Informasi Event</h2>
-                <div class="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                    <div>
-                        <p class="text-xs text-gray-400 mb-1">Jenis Event</p>
-                        <p class="font-semibold text-gray-800">{{ $event->kategori_event }}</p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-gray-400 mb-1">Target Peserta</p>
-                        <p class="font-semibold text-gray-800">{{ number_format($event->target_peserta) }}</p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-gray-400 mb-1">Peserta Terdaftar</p>
-                        <p class="font-semibold text-gray-800">{{ $stats['jumlah_peserta'] }}</p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-gray-400 mb-1">Status</p>
-                        @include('components.status-badge', ['status' => $event->status_event])
-                    </div>
-                    @if($event->file_tor)
-                    <div class="col-span-2">
-                        <p class="text-xs text-gray-400 mb-1">File TOR</p>
-                        <a href="{{ route('events.tor.download', $event) }}" target="_blank"
-                           class="inline-flex items-center gap-1.5 text-primary-600 hover:text-primary-700 text-sm font-semibold">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                            Download TOR
-                        </a>
-                    </div>
-                    @endif
-                </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 min-w-0" data-tabs data-tabs-default="tahapan">
+            <div role="tablist" aria-label="Bagian event" class="flex overflow-x-auto overflow-y-hidden border-b border-slate-200 mb-6">
+                <x-tab-button name="tahapan" :count="$done . '/' . $total">Tahapan</x-tab-button>
+                <x-tab-button name="peserta" :count="number_format($stats['jumlah_peserta'], 0, ',', '.')">Peserta</x-tab-button>
             </div>
 
-            {{-- Progress Tahapan --}}
-            <div class="card">
-                <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+            <div role="tabpanel" id="panel-tahapan" aria-labelledby="tab-tahapan" class="space-y-6">
+            @if($event->isCompleted())
+                <x-finisher-sheet :event="$event" />
+            @endif
+
+            {{-- Tahapan --}}
+            <section class="card" aria-labelledby="h-tahapan">
+                <div class="flex items-start justify-between mb-5 flex-wrap gap-3">
                     <div>
-                        <h2 class="text-lg font-bold text-gray-900">Progress Tahapan</h2>
-                        <p class="text-xs text-gray-400 mt-0.5">Seret ikon pegangan untuk mengubah urutan</p>
+                        <h2 id="h-tahapan" class="text-lg font-bold text-slate-900">Tahapan penyelenggaraan</h2>
+                        <p class="text-sm text-slate-600 mt-1">Status tersimpan begitu dipilih. Seret pegangan di kiri untuk mengubah urutan. Client melihat semua perubahan ini.</p>
                     </div>
                     <form method="POST" action="{{ route('eo.events.progress.template', $event) }}">
                         @csrf
-                        <button type="submit" class="btn-secondary text-xs py-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
-                            Gunakan Template
-                        </button>
+                        <button type="submit" class="btn-secondary">Pakai template tahapan</button>
                     </form>
                 </div>
 
-                {{-- Tambah Tahapan --}}
-                <form method="POST" action="{{ route('eo.events.progress.store', $event) }}" class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-5 space-y-3">
-                    @csrf
-                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide">+ Tambah Tahapan Baru</p>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <input type="text" name="nama_tahapan" class="form-input" placeholder="Nama tahapan" required>
-                        <select name="status_tahapan" class="form-input">
-                            <option value="Pending" @selected(old('status_tahapan', 'Pending') === 'Pending')>Pending</option>
-                            <option value="In Progress" @selected(old('status_tahapan') === 'In Progress')>In Progress</option>
-                            <option value="Done" @selected(old('status_tahapan') === 'Done')>Done</option>
-                        </select>
-                        <input type="text" name="catatan" class="form-input" placeholder="Catatan (opsional)">
-                    </div>
-                    <button type="submit" class="btn-primary text-xs py-1.5">Tambah Tahapan</button>
-                </form>
+                @if($errors->has('nama_tahapan') || $errors->has('status_tahapan'))
+                <div class="mb-4 bg-white border border-slate-200 border-l-4 border-l-red-600 rounded-xl px-4 py-3 text-sm text-slate-800" role="alert">
+                    @foreach($errors->get('nama_tahapan') as $error)<p>{{ $error }}</p>@endforeach
+                    @foreach($errors->get('status_tahapan') as $error)<p>{{ $error }}</p>@endforeach
+                </div>
+                @endif
 
-                {{-- Progress list --}}
+                <x-race-route :progress="$event->progress" :days-until="$isActive ? $daysUntil : null" class="mb-5" />
+
                 @if($event->progress->isEmpty())
-                    <div class="text-center py-8 text-gray-400">
-                        <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-3">
-                            <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                        </div>
-                        <p class="text-sm">Belum ada tahapan. Gunakan template atau tambah manual.</p>
-                    </div>
+                    <p class="text-sm text-slate-600 py-6 text-center border border-dashed border-slate-300 rounded-xl mb-5">Belum ada tahapan. Pakai template atau tambahkan satu per satu di bawah.</p>
                 @else
-                    @if($errors->has('nama_tahapan') || $errors->has('status_tahapan'))
-                    <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
-                        @foreach($errors->get('nama_tahapan') as $error)<p>{{ $error }}</p>@endforeach
-                        @foreach($errors->get('status_tahapan') as $error)<p>{{ $error }}</p>@endforeach
-                    </div>
-                    @endif
-                    <div class="space-y-2" id="progress-sortable">
+                    <ol class="space-y-2 mb-2" id="progress-sortable">
                         @foreach($event->progress as $prog)
                         @php
                             $tahapanStatus = $prog->status_tahapan === 'On Progress' ? 'In Progress' : $prog->status_tahapan;
                             $isEditing = (string) old('progress_id') === (string) $prog->id;
                         @endphp
-                        <div class="progress-item bg-white border border-gray-200 rounded-xl p-3 hover:border-gray-300 transition-colors" data-id="{{ $prog->id }}">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <button type="button" class="drag-handle cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-500 transition-colors px-1" title="Seret untuk ubah urutan">
-                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <li class="progress-item bg-white border border-slate-200 rounded-xl hover:border-slate-300 transition-colors" data-id="{{ $prog->id }}">
+                            <div class="flex items-start gap-2 p-2.5">
+                                <button type="button" class="drag-handle cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 transition-colors px-1 py-1.5" aria-label="Seret untuk mengubah urutan tahapan {{ $prog->nama_tahapan }}">
+                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                                         <path d="M7 4a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0zM7 16a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0z"/>
                                     </svg>
                                 </button>
 
-                                <span class="progress-number w-6 h-6 rounded-full bg-primary-100 text-primary-700 text-xs font-bold flex items-center justify-center">
-                                    {{ $loop->iteration }}
-                                </span>
+                                <span class="progress-number num w-6 text-center text-xl font-bold text-slate-900 pt-0.5">{{ $loop->iteration }}</span>
 
-                                <form method="POST" action="{{ route('eo.progress.update', $prog) }}" class="flex-1 flex items-center gap-2 flex-wrap">
-                                    @csrf @method('PATCH')
-                                    <input type="hidden" name="progress_id" value="{{ $prog->id }}">
-                                    <input type="text" name="nama_tahapan" value="{{ $isEditing ? old('nama_tahapan') : $prog->nama_tahapan }}" class="form-input flex-1 min-w-36 py-1.5 text-sm" required>
-                                    <select name="status_tahapan" class="form-input py-1.5 text-sm w-36">
-                                        @foreach(['Pending', 'In Progress', 'Done'] as $s)
-                                            <option value="{{ $s }}" @selected(($isEditing ? old('status_tahapan', $tahapanStatus) : $tahapanStatus) === $s)>{{ $s }}</option>
-                                        @endforeach
-                                    </select>
-                                    <input type="text" name="catatan" value="{{ $isEditing ? old('catatan', $prog->catatan) : $prog->catatan }}" class="form-input flex-1 min-w-36 py-1.5 text-sm" placeholder="Catatan">
-                                    <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Simpan Tahapan</button>
-                                </form>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                                        <div class="flex-1 min-w-0 pt-1">
+                                            <p class="font-semibold text-slate-900 {{ $tahapanStatus === 'Done' ? 'line-through decoration-slate-400' : '' }}" data-stage-name>{{ $prog->nama_tahapan }}</p>
+                                            @if($prog->catatan)
+                                                <p class="text-sm text-slate-600 mt-0.5">{{ $prog->catatan }}</p>
+                                            @endif
+                                        </div>
 
-                                <form method="POST" action="{{ route('eo.progress.destroy', $prog) }}" onsubmit="return confirm('Hapus tahapan ini?')">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                        {{-- Status: tersimpan otomatis saat dipilih --}}
+                                        <fieldset class="stage-status shrink-0" data-url="{{ route('eo.progress.update', $prog) }}">
+                                            <legend class="sr-only">Status tahapan {{ $prog->nama_tahapan }}</legend>
+                                            <div class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5">
+                                                @foreach(['Pending' => 'Belum', 'In Progress' => 'Berjalan', 'Done' => 'Selesai'] as $val => $lbl)
+                                                    <label class="cursor-pointer">
+                                                        <input type="radio" name="status-{{ $prog->id }}" value="{{ $val }}" class="peer sr-only" @checked($tahapanStatus === $val)>
+                                                        <span class="block px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 transition-colors hover:text-slate-900 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500
+                                                            {{ $val === 'Done' ? 'peer-checked:bg-slate-900' : ($val === 'In Progress' ? 'peer-checked:bg-teal-700' : 'peer-checked:bg-amber-500') }} peer-checked:text-white">{{ $lbl }}</span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                        </fieldset>
+                                    </div>
+
+                                    {{-- Form edit nama & catatan, tersembunyi sampai tombol Edit diklik --}}
+                                    <form method="POST" action="{{ route('eo.progress.update', $prog) }}" id="stage-edit-{{ $prog->id }}"
+                                          class="mt-3 space-y-2 {{ $isEditing ? '' : 'hidden' }}">
+                                        @csrf @method('PATCH')
+                                        <input type="hidden" name="progress_id" value="{{ $prog->id }}">
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            <div>
+                                                <label class="text-xs font-semibold text-slate-700" for="tahap-nama-{{ $prog->id }}">Nama tahapan</label>
+                                                <input id="tahap-nama-{{ $prog->id }}" type="text" name="nama_tahapan" value="{{ $isEditing ? old('nama_tahapan') : $prog->nama_tahapan }}" class="form-input" required>
+                                            </div>
+                                            <div>
+                                                <label class="text-xs font-semibold text-slate-700" for="tahap-catatan-{{ $prog->id }}">Catatan untuk Client</label>
+                                                <input id="tahap-catatan-{{ $prog->id }}" type="text" name="catatan" value="{{ $isEditing ? old('catatan', $prog->catatan) : $prog->catatan }}" class="form-input" placeholder="Opsional">
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button type="submit" class="btn-primary py-1.5">Simpan</button>
+                                            <button type="button" class="btn-secondary py-1.5" data-stage-edit-toggle="{{ $prog->id }}">Batal</button>
+                                        </div>
+                                    </form>
+                                </div>
+
+                                <div class="flex items-center shrink-0">
+                                    <button type="button" class="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                                            data-stage-edit-toggle="{{ $prog->id }}" aria-controls="stage-edit-{{ $prog->id }}" aria-expanded="{{ $isEditing ? 'true' : 'false' }}"
+                                            aria-label="Edit nama dan catatan tahapan {{ $prog->nama_tahapan }}">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 13l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 16.536 9 17l.464-3.536z"/></svg>
                                     </button>
-                                </form>
+                                    <form method="POST" action="{{ route('eo.progress.destroy', $prog) }}" data-confirm="Hapus tahapan ini?" data-confirm-detail="Tahapan dan catatannya akan dihapus permanen." data-confirm-label="Hapus tahapan" data-no-busy>
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="p-2 text-slate-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors" aria-label="Hapus tahapan {{ $prog->nama_tahapan }}">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
-                        </div>
+                        </li>
                         @endforeach
-                    </div>
-                    <p id="progress-reorder-status" class="text-xs text-gray-400 mt-3 h-4"></p>
+                    </ol>
+                    <p id="progress-reorder-status" class="text-sm text-slate-600 mb-3 min-h-[1.25rem]" aria-live="polite"></p>
                 @endif
+
+                {{-- Tambah tahapan --}}
+                <form method="POST" action="{{ route('eo.events.progress.store', $event) }}" class="border border-dashed border-slate-300 rounded-xl p-4 space-y-3">
+                    @csrf
+                    <h3 class="text-sm font-semibold text-slate-900">Tambah tahapan</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div>
+                            <label for="new-tahap-nama" class="sr-only">Nama tahapan</label>
+                            <input id="new-tahap-nama" type="text" name="nama_tahapan" class="form-input" placeholder="Nama tahapan, mis. Produksi race pack" required>
+                        </div>
+                        <div>
+                            <label for="new-tahap-status" class="sr-only">Status</label>
+                            <select id="new-tahap-status" name="status_tahapan" class="form-input">
+                                <option value="Pending" @selected(old('status_tahapan', 'Pending') === 'Pending')>Pending</option>
+                                <option value="In Progress" @selected(old('status_tahapan') === 'In Progress')>In Progress</option>
+                                <option value="Done" @selected(old('status_tahapan') === 'Done')>Done</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="new-tahap-catatan" class="sr-only">Catatan</label>
+                            <input id="new-tahap-catatan" type="text" name="catatan" class="form-input" placeholder="Catatan (opsional)">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary">Tambah tahapan</button>
+                </form>
+            </section>
+
             </div>
 
-            {{-- Kategori Lomba --}}
-            <div class="card">
+            <div role="tabpanel" id="panel-peserta" aria-labelledby="tab-peserta" class="space-y-6" hidden>
+            <x-race-pace :pace="$pace" />
+            {{-- Kategori lomba --}}
+            <section class="card" aria-labelledby="h-kategori">
                 <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
-                    <h2 class="text-lg font-bold text-gray-900">Kategori Lomba</h2>
+                    <h2 id="h-kategori" class="text-lg font-bold text-slate-900">Kategori lomba dan peserta</h2>
                     <div class="flex gap-2">
-                        <a href="{{ route('eo.events.peserta', $event) }}" class="btn-secondary text-xs py-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                            Lihat Peserta
-                        </a>
-                        <a href="{{ route('eo.events.upload-csv', $event) }}" class="btn-primary text-xs py-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-                            Upload CSV
-                        </a>
+                        <a href="{{ route('eo.events.peserta', $event) }}" class="btn-secondary">Lihat peserta</a>
+                        <a href="{{ route('eo.events.upload-csv', $event) }}" class="btn-primary">Unggah CSV peserta</a>
                     </div>
                 </div>
                 @if($event->kategoriLomba->isEmpty())
-                    <div class="text-center py-8">
-                        <p class="text-gray-400 text-sm">Client belum mendefinisikan kategori lomba.</p>
-                    </div>
+                    <p class="text-slate-600 text-sm py-6 text-center">Client belum menentukan kategori lomba.</p>
                 @else
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead>
-                                <tr class="text-left text-xs text-gray-400 font-semibold uppercase tracking-wider border-b border-gray-100">
-                                    <th class="pb-3 pr-4">Kategori</th>
-                                    <th class="pb-3 pr-4">Terdaftar</th>
-                                    <th class="pb-3 pr-4">Kuota</th>
-                                    <th class="pb-3 pr-4">Progress</th>
+                                <tr class="text-left text-slate-600 border-b border-slate-200">
+                                    <th scope="col" class="pb-2 pr-4 font-semibold">Kategori</th>
+                                    <th scope="col" class="pb-2 pr-4 font-semibold text-right">Terdaftar</th>
+                                    <th scope="col" class="pb-2 pr-4 font-semibold text-right hidden sm:table-cell">Kuota</th>
+                                    <th scope="col" class="pb-2 font-semibold w-1/3">Terisi</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody class="divide-y divide-slate-100 tabular-nums">
                                 @foreach($kategoriStats as $kat)
-                                <tr class="border-b border-gray-50 hover:bg-gray-50 transition-colors">
-                                    <td class="py-3 pr-4 font-semibold text-gray-800">{{ $kat['nama'] }}</td>
-                                    <td class="py-3 pr-4 font-medium text-gray-700">{{ $kat['terdaftar'] }}</td>
-                                    <td class="py-3 pr-4 text-gray-500">{{ $kat['kuota'] }}</td>
-                                    <td class="py-3 pr-4">
+                                <tr>
+                                    <td class="py-2.5 pr-4 font-semibold text-slate-900">{{ $kat['nama'] }}</td>
+                                    <td class="py-2.5 pr-4 text-right text-slate-800 whitespace-nowrap">{{ $kat['terdaftar'] }}<span class="sm:hidden text-slate-500"> / {{ $kat['kuota'] }}</span></td>
+                                    <td class="py-2.5 pr-4 text-right text-slate-600 hidden sm:table-cell">{{ $kat['kuota'] }}</td>
+                                    <td class="py-2.5">
                                         <div class="flex items-center gap-2">
-                                            <div class="flex-1 bg-gray-100 rounded-full h-2 max-w-24 overflow-hidden">
-                                                <div class="h-2 rounded-full {{ $kat['persen'] >= 90 ? 'bg-red-500' : ($kat['persen'] >= 70 ? 'bg-amber-400' : 'bg-primary-500') }}" style="width: {{ $kat['persen'] }}%"></div>
+                                            <div class="flex-1 bg-slate-200 rounded-full h-2 overflow-hidden hidden sm:block">
+                                                <div class="h-2 rounded-full {{ $kat['persen'] >= 90 ? 'bg-accent-500' : 'bg-primary-600' }}" style="width: {{ $kat['persen'] }}%"></div>
                                             </div>
-                                            <span class="text-xs font-bold {{ $kat['persen'] >= 90 ? 'text-red-600' : 'text-gray-500' }}">{{ $kat['persen'] }}%</span>
+                                            <span class="text-xs font-semibold w-12 text-right {{ $kat['persen'] >= 90 ? 'text-accent-700' : 'text-slate-700' }}">{{ $kat['persen'] }}%</span>
                                         </div>
                                     </td>
                                 </tr>
@@ -305,116 +352,99 @@
                         </table>
                     </div>
                 @endif
-            </div>
+            </section>
 
-            {{-- Ringkasan Demografi --}}
+            {{-- Ringkasan demografi --}}
             @if($stats['jumlah_peserta'] > 0)
-            <div class="card">
-                <h2 class="text-lg font-bold text-gray-900 mb-4">Ringkasan Demografi</h2>
-                <div class="grid grid-cols-2 gap-4 text-sm">
+            <section class="card" aria-labelledby="h-demografi">
+                <h2 id="h-demografi" class="text-lg font-bold text-slate-900 mb-4">Ringkasan peserta</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
                     <div>
-                        <p class="text-xs text-gray-400 font-semibold uppercase tracking-wide mb-2">Gender</p>
-                        <div class="space-y-2">
+                        <h3 class="font-semibold text-slate-800 mb-2">Gender</h3>
+                        <dl class="divide-y divide-slate-100 border-y border-slate-100">
                             @foreach($stats['gender'] as $g => $c)
-                            <div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg">
-                                <span class="text-gray-600">{{ $g === 'L' ? 'Laki-laki' : 'Perempuan' }}</span>
-                                <span class="font-bold text-gray-800">{{ $c }}</span>
+                            <div class="flex items-center justify-between py-2">
+                                <dt class="text-slate-700">{{ $g === 'L' ? 'Laki-laki' : 'Perempuan' }}</dt>
+                                <dd class="font-semibold text-slate-900 tabular-nums">{{ $c }}</dd>
                             </div>
                             @endforeach
-                        </div>
+                        </dl>
                     </div>
                     <div>
-                        <p class="text-xs text-gray-400 font-semibold uppercase tracking-wide mb-2">Kategori Lomba</p>
-                        <div class="space-y-2">
+                        <h3 class="font-semibold text-slate-800 mb-2">Per kategori</h3>
+                        <dl class="divide-y divide-slate-100 border-y border-slate-100">
                             @foreach($kategoriStats as $kat)
-                            <div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg">
-                                <span class="text-gray-600">{{ $kat['nama'] }}</span>
-                                <span class="font-bold text-gray-800">{{ $kat['terdaftar'] }}</span>
+                            <div class="flex items-center justify-between py-2">
+                                <dt class="text-slate-700">{{ $kat['nama'] }}</dt>
+                                <dd class="font-semibold text-slate-900 tabular-nums">{{ $kat['terdaftar'] }}</dd>
                             </div>
                             @endforeach
-                        </div>
+                        </dl>
                     </div>
                 </div>
-            </div>
+            </section>
             @else
-            <div class="card flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center flex-shrink-0">
-                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    </div>
-                    <p class="text-gray-500 text-sm">Belum ada data peserta untuk event ini.</p>
+            <section class="card border-dashed flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-bold text-slate-900">Belum ada data peserta</h2>
+                    <p class="text-sm text-slate-600 mt-1">Pakai tombol Unggah CSV peserta di atas agar Client bisa melihat demografi dan pendapatan.</p>
                 </div>
-                @if($event->kategoriLomba->isNotEmpty())
-                <a href="{{ route('eo.events.upload-csv', $event) }}" class="btn-primary text-xs whitespace-nowrap">Upload CSV</a>
-                @endif
-            </div>
+            </section>
             @endif
+            </div>
         </div>
 
         {{-- Sidebar --}}
-        <div class="space-y-4">
-            <div class="card">
-                <h3 class="font-bold text-gray-900 mb-4">Info Client</h3>
-                <div class="space-y-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center text-primary-700 font-bold text-sm flex-shrink-0">
-                            {{ strtoupper(substr($event->client->name, 0, 1)) }}
-                        </div>
-                        <div>
-                            <p class="font-semibold text-gray-800 text-sm">{{ $event->client->name }}</p>
-                            <p class="text-xs text-gray-400">{{ $event->client->email }}</p>
-                        </div>
+        <aside class="space-y-6 min-w-0">
+            <section class="card" aria-labelledby="h-client">
+                <h2 id="h-client" class="font-bold text-slate-900 mb-4">Client</h2>
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0" aria-hidden="true">
+                        {{ strtoupper(substr($event->client->name, 0, 1)) }}
+                    </span>
+                    <div class="min-w-0">
+                        <p class="font-semibold text-slate-900 text-sm truncate">{{ $event->client->name }}</p>
+                        <p class="text-sm text-slate-600 truncate">{{ $event->client->email }}</p>
                     </div>
-                    @if($event->client->clientProfile)
-                    <div class="pt-3 border-t border-gray-100 space-y-2 text-sm">
-                        @if($event->client->clientProfile->nama_instansi)
-                        <div class="flex items-center gap-2 text-gray-600">
-                            <svg class="w-3.5 h-3.5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                            {{ $event->client->clientProfile->nama_instansi }}
-                        </div>
-                        @endif
-                        @if($event->client->clientProfile->no_hp)
-                        <div class="flex items-center gap-2 text-gray-600">
-                            <svg class="w-3.5 h-3.5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                            {{ $event->client->clientProfile->no_hp }}
-                        </div>
-                        @endif
+                </div>
+                @if($event->client->clientProfile)
+                <dl class="mt-4 pt-4 border-t border-slate-100 space-y-3 text-sm">
+                    @if($event->client->clientProfile->nama_instansi)
+                    <div>
+                        <dt class="text-slate-600">Instansi</dt>
+                        <dd class="font-semibold text-slate-900">{{ $event->client->clientProfile->nama_instansi }}</dd>
                     </div>
                     @endif
-                </div>
-            </div>
+                    @if($event->client->clientProfile->no_hp)
+                    <div>
+                        <dt class="text-slate-600">Nomor HP</dt>
+                        <dd class="font-semibold text-slate-900"><a href="tel:{{ $event->client->clientProfile->no_hp }}" class="hover:underline">{{ $event->client->clientProfile->no_hp }}</a></dd>
+                    </div>
+                    @endif
+                </dl>
+                @endif
+                <a href="{{ route('eo.users.show', $event->client) }}" class="mt-4 btn-secondary w-full">Riwayat Client ini</a>
+            </section>
 
-            {{-- Quick Stats --}}
-            <div class="card">
-                <h3 class="font-bold text-gray-900 mb-3">Statistik Cepat</h3>
-                <div class="space-y-3 text-sm">
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-500">Peserta</span>
-                        <span class="font-bold text-gray-800">{{ $stats['jumlah_peserta'] }}/{{ number_format($event->target_peserta) }}</span>
-                    </div>
-                    <div class="w-full bg-gray-100 rounded-full h-1.5">
-                        @php $pct = $event->target_peserta > 0 ? min(100, round($stats['jumlah_peserta'] / $event->target_peserta * 100)) : 0; @endphp
-                        <div class="h-1.5 rounded-full bg-primary-500" style="width: {{ $pct }}%"></div>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-500">Kategori</span>
-                        <span class="font-bold text-gray-800">{{ $event->kategoriLomba->count() }}</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-500">Progress Done</span>
-                        @php
-                            $done  = $event->progress->where('status_tahapan', 'Done')->count();
-                            $total = $event->progress->count();
-                        @endphp
-                        <span class="font-bold {{ $done === $total && $total > 0 ? 'text-green-600' : 'text-gray-800' }}">{{ $done }}/{{ $total }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+            <x-race-info :event="$event">
+                <x-slot:actions>
+                    <button type="button" class="btn-secondary py-1.5 px-3" onclick="document.getElementById('dialog-info-lomba').showModal()">Ubah</button>
+                </x-slot:actions>
+                @if($event->file_tor)
+                <a href="{{ route('events.tor.download', $event) }}" target="_blank" class="btn-secondary w-full mt-5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Unduh dokumen TOR
+                </a>
+                @else
+                <p class="text-sm text-slate-600 mt-4">Client tidak melampirkan TOR.</p>
+                @endif
+            </x-race-info>
+            @include('eo.events.partials.race-detail-dialog')
+        </aside>
     </div>
 
     {{-- Drawer: Pesan Client --}}
-    <x-drawer id="drawer-chat-client" title="Pesan dengan Client" :subtitle="$event->messages->count() . ' pesan'" accent="primary">
+    <x-drawer id="drawer-chat-client" title="Diskusi dengan Client" :subtitle="$event->messages->count() . ' pesan'" accent="primary">
         <x-slot:icon>
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
@@ -536,7 +566,57 @@
 document.addEventListener('DOMContentLoaded', function () {
     const list   = document.getElementById('progress-sortable');
     const status = document.getElementById('progress-reorder-status');
-    if (!list || typeof Sortable === 'undefined') return;
+    if (!list) return;
+
+    // Tombol Edit/Batal: tampilkan atau sembunyikan form nama & catatan.
+    list.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-stage-edit-toggle]');
+        if (!btn) return;
+        const id = btn.dataset.stageEditToggle;
+        const form = document.getElementById('stage-edit-' + id);
+        const opener = list.querySelector(`[aria-controls="stage-edit-${id}"]`);
+        const open = form.classList.toggle('hidden') === false;
+        opener?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) form.querySelector('input[name="nama_tahapan"]')?.focus();
+        else opener?.focus();
+    });
+
+    // Status tahapan tersimpan otomatis saat dipilih.
+    list.addEventListener('change', async function (e) {
+        const radio = e.target;
+        const group = radio.closest('.stage-status');
+        if (!group || radio.type !== 'radio') return;
+        const item = group.closest('.progress-item');
+        const name = item.querySelector('[data-stage-name]');
+        const prev = group.dataset.saved || [...group.querySelectorAll('input')].find(i => i.defaultChecked)?.value;
+        group.setAttribute('aria-busy', 'true');
+        if (status) status.textContent = 'Menyimpan status…';
+        try {
+            const res = await fetch(group.dataset.url, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ status_tahapan: radio.value }),
+            });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            group.dataset.saved = radio.value;
+            name?.classList.toggle('line-through', radio.value === 'Done');
+            name?.classList.toggle('decoration-slate-400', radio.value === 'Done');
+            const stat = document.getElementById('stat-tahapan-done');
+            if (stat) stat.textContent = data.done;
+            const tabCount = document.querySelector('#tab-tahapan .num');
+            if (tabCount) tabCount.textContent = `${data.done}/${data.total}`;
+            if (status) status.textContent = `Status "${name?.textContent.trim()}" disimpan: ${radio.nextElementSibling.textContent.trim()}.`;
+        } catch (_) {
+            const back = group.querySelector(`input[value="${prev}"]`);
+            if (back) back.checked = true;
+            if (status) status.textContent = 'Status gagal disimpan. Periksa koneksi lalu coba lagi.';
+        } finally {
+            group.removeAttribute('aria-busy');
+        }
+    });
+
+    if (typeof Sortable === 'undefined') return;
 
     function refreshNumbers() {
         list.querySelectorAll('.progress-item').forEach((item, i) => {
@@ -630,10 +710,10 @@ document.addEventListener('DOMContentLoaded', function () {
             </a>`;
         }
 
-        const fileBackground = msg.is_me ? 'bg-white/15' : 'bg-gray-100';
+        const fileBackground = msg.is_me ? 'bg-white/15' : 'bg-slate-100';
         return `<a href="${url}" class="block ${margin}">
             <span class="flex items-center gap-2 rounded-xl px-3 py-2 ${fileBackground}">
-                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.2 7.8l-6.4 6.4a2 2 0 102.8 2.8l7.1-7.1a4 4 0 10-5.7-5.7L5.9 11.3a6 6 0 108.5 8.5l5.7-5.7"/>
                 </svg>
                 <span class="min-w-0">
@@ -647,13 +727,13 @@ document.addEventListener('DOMContentLoaded', function () {
     function bubbleClasses(msg) {
         if (msg.is_deleted) {
             return msg.is_me
-                ? 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-sm break-words bg-primary-600/70 text-white/80 italic rounded-2xl rounded-br-sm'
-                : 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-sm break-words bg-white text-gray-400 italic rounded-2xl rounded-bl-sm border border-gray-200';
+                ? 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-xs break-words bg-primary-600/70 text-white/80 italic rounded-2xl rounded-br-sm'
+                : 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-xs break-words bg-white text-slate-500 italic rounded-2xl rounded-bl-sm border border-slate-200';
         }
 
         return msg.is_me
-            ? 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-sm break-words bg-primary-600 text-white rounded-2xl rounded-br-sm'
-            : 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-sm break-words bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200';
+            ? 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-xs break-words bg-primary-600 text-white rounded-2xl rounded-br-sm'
+            : 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-xs break-words bg-white text-slate-800 rounded-2xl rounded-bl-sm border border-slate-200';
     }
 
     function bubbleBody(msg) {
@@ -670,7 +750,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function deleteButton(msg) {
         if (!msg.is_me || msg.is_deleted) return '';
-        return `<button type="button" class="msg-delete-btn text-[11px] text-gray-400 hover:text-red-500 px-1 transition-colors" data-msg-id="${msg.id}">Hapus</button>`;
+        return `<button type="button" class="msg-delete-btn text-xs text-slate-500 hover:text-red-500 px-1 transition-colors" data-msg-id="${msg.id}">Hapus</button>`;
     }
 
     function buildBubble(msg) {
@@ -683,12 +763,12 @@ document.addEventListener('DOMContentLoaded', function () {
         const avatarColor = msg.is_me ? 'bg-primary-600' : 'bg-slate-500';
 
         wrapper.innerHTML = `
-            <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm ${avatarColor}">
+            <div class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-xs ${avatarColor}">
                 ${avatarChar}
             </div>
             <div class="min-w-0 max-w-[75%] space-y-1">
-                <p class="text-xs text-gray-400 ${msg.is_me ? 'text-right' : ''} px-1">
-                    ${msg.is_me ? 'Saya' : senderName} · ${escapeHtml(msg.time)}
+                <p class="text-xs text-slate-500 ${msg.is_me ? 'text-right' : ''} px-1">
+                    ${msg.is_me ? 'Anda' : senderName}, ${escapeHtml(msg.time)}
                 </p>
                 <div class="${bubbleClasses(msg)}">
                     ${bubbleBody(msg)}
@@ -739,21 +819,22 @@ document.addEventListener('DOMContentLoaded', function () {
             const data = await res.json();
             since = new Date().toISOString();
             upsertMessages(data);
-        } catch (_) {}
+            return Array.isArray(data) && data.length > 0;
+        } catch (_) { return false; }
     }
 
     const firstUnread = document.getElementById('eo-msg-first-unread');
     if (firstUnread) {
         firstUnread.scrollIntoView({ block: 'start' });
         firstUnread.style.transition = 'background 1s ease';
-        firstUnread.style.background = 'rgba(239,68,68,0.08)';
+        firstUnread.style.background = 'rgba(242,98,15,0.10)';
         firstUnread.style.borderRadius = '12px';
         setTimeout(() => { firstUnread.style.background = ''; }, 2500);
     } else {
         scrollToBottom();
     }
 
-    setInterval(poll, 3000);
+    const poller = rfPoller(poll);
 
     function showError(message) {
         errorText.textContent = message;
@@ -798,7 +879,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!btn) return;
 
         const messageId = btn.dataset.msgId;
-        if (!messageId || !confirm('Hapus pesan ini untuk semua orang?')) return;
+        if (!messageId) return;
+        if (!(await rfConfirm('Hapus pesan ini?', { detail: 'Pesan akan hilang untuk semua orang di percakapan ini.', label: 'Hapus pesan' }))) return;
 
         btn.disabled = true;
         try {
@@ -854,6 +936,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (res.ok) {
                 const msg = await res.json();
                 upsertMessages([msg]);
+                poller.kick();
                 msgInput.value = '';
                 msgInput.style.height = 'auto';
                 clearFile();

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\EO;
 
 use App\Http\Controllers\Controller;
+use App\Models\EoReview;
 use App\Models\Event;
 use App\Models\Message;
 use Illuminate\Http\Request;
@@ -47,6 +48,13 @@ class DashboardController extends Controller
             ->whereNull('read_at')
             ->count();
 
-        return view('eo.dashboard', compact('stats', 'events', 'upcomingEvent', 'unreadCount'));
+        $rating = [
+            'rata'    => EoReview::avg('rating'),
+            'jumlah'  => EoReview::count(),
+            'sebaran' => EoReview::selectRaw('rating, COUNT(*) as n')->groupBy('rating')->pluck('n', 'rating'),
+            'terbaru' => EoReview::with(['event', 'client.clientProfile'])->latest()->take(3)->get(),
+        ];
+
+        return view('eo.dashboard', compact('stats', 'events', 'upcomingEvent', 'unreadCount', 'rating'));
     }
 }

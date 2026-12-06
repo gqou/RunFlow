@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Halaman tidak ditemukan')
+@section('code', '404')
+@section('heading', 'Halaman ini tidak ditemukan')
+@section('message', 'Alamatnya mungkin salah ketik, atau datanya sudah dihapus. Periksa lagi tautannya, atau mulai dari dashboard.')

@@ -1,9 +1,101 @@
 @import 'tailwindcss';
 
+@source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
 
+/*
+ * Token desain RunFlow.
+ * Font dimuat dari Google Fonts di partials/head-assets.blade.php.
+ */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    /* Angka & judul: gaya papan waktu di garis finish */
+    --font-display: 'Barlow Condensed', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
+
+    /* Navy — warna brand (tombol, link, grafik). Oranye accent khusus untuk hal yang perlu perhatian. */
+    --color-primary-50: #eef1f8;
+    --color-primary-100: #dde3ef;
+    --color-primary-200: #bcc7de;
+    --color-primary-300: #8f9fc4;
+    --color-primary-400: #5f77a6;
+    --color-primary-500: #34528f;
+    --color-primary-600: #1f3a75;
+    --color-primary-700: #182f61;
+    --color-primary-800: #12244c;
+    --color-primary-900: #0e1b3d;
+    --color-primary-950: #0a1430;
+
+    /* Oranye marshal — hanya untuk hitung mundur & hal yang perlu perhatian */
+    --color-accent-50: #fff7ed;
+    --color-accent-100: #ffedd5;
+    --color-accent-200: #fed7aa;
+    --color-accent-400: #fb923c;
+    --color-accent-500: #f2620f;
+    --color-accent-600: #d9530a;
+    --color-accent-700: #b4440a;
+
+    --color-track-400: #34d399;
+    --color-track-500: #10b981;
+    --color-track-600: #059669;
+
+    /* Lintasan malam — latar gelap navbar, hero & panel auth */
+    --color-night-800: #16285a;
+    --color-night-900: #0e1b3d;
+
+    --shadow-auth: 0 0 0 1px rgba(15, 23, 42, .04), 0 2px 4px rgba(15, 23, 42, .04), 0 12px 40px rgba(15, 23, 42, .08);
+    --shadow-auth-lg: 0 0 0 1px rgba(15, 23, 42, .05), 0 4px 8px rgba(15, 23, 42, .04), 0 24px 64px rgba(15, 23, 42, .10);
+}
+
+@layer base {
+    /* Perilaku bawaan Tailwind v3 yang diandalkan tampilan RunFlow */
+    *, ::after, ::before, ::backdrop, ::file-selector-button {
+        border-color: var(--color-slate-200, currentColor);
+    }
+    button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+    input::placeholder, textarea::placeholder { color: var(--color-slate-400); }
+    dialog:modal { margin: auto; }
+
+    body { font-family: var(--font-sans); }
+    :focus-visible { outline: 2px solid var(--color-primary-600); outline-offset: 2px; }
+    [x-cloak] { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: .01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    /* Navbar gelap (lintasan malam) */
+    .nav-link { @apply relative text-sm text-white/70 hover:text-white px-3 py-2 rounded-xl hover:bg-white/10 transition font-medium; }
+    .nav-link.active { @apply text-white bg-white/10 font-semibold; }
+    .nav-link.active::after { content: ''; @apply absolute left-3 right-3 -bottom-[13px] h-[3px] rounded-full bg-accent-500; }
+    .nav-link-mobile { @apply text-sm text-white/80 font-medium px-3 py-2.5 rounded-xl hover:bg-white/10 transition; }
+    .nav-link-mobile.active { @apply text-white bg-white/10 font-semibold; }
+
+    .btn-primary { @apply inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold px-4 py-2 rounded-xl transition text-sm shadow-xs shadow-primary-600/20 disabled:opacity-50 disabled:cursor-not-allowed; }
+    .btn-secondary { @apply inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold px-4 py-2 rounded-xl transition text-sm disabled:opacity-50 disabled:cursor-not-allowed; }
+    .btn-danger { @apply inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-xl transition text-sm disabled:opacity-50 disabled:cursor-not-allowed; }
+
+    .card { @apply bg-white rounded-2xl shadow-xs border border-slate-200 p-6; }
+    .form-input { @apply w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500; }
+    .form-label { @apply block text-sm font-semibold text-slate-700 mb-1; }
+
+    .badge-pending { @apply bg-amber-100 text-amber-800 text-xs font-semibold px-2.5 py-0.5 rounded-full; }
+    .badge-progress { @apply bg-teal-100 text-teal-800 text-xs font-semibold px-2.5 py-0.5 rounded-full; }
+    .badge-done { @apply bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-0.5 rounded-full; }
+    .badge-cancelled { @apply bg-red-100 text-red-800 text-xs font-semibold px-2.5 py-0.5 rounded-full; }
+
+    /* Angka papan waktu: condensed + tabular */
+    .num { @apply font-display tabular-nums tracking-tight; }
+
+    /* Nomor bib — hitung mundur race day. Dua lubang peniti di sudut atas. */
+    .bib { @apply relative inline-flex flex-col items-center justify-center bg-white border-2 border-slate-900 rounded-lg px-4 pt-3 pb-2 text-slate-900; }
+    .bib::before, .bib::after { content: ''; @apply absolute top-1.5 w-1.5 h-1.5 rounded-full border border-slate-400 bg-slate-100; }
+    .bib::before { left: .45rem; }
+    .bib::after { right: .45rem; }
 }

@@ -7,6 +7,7 @@ use App\Models\AiChat;
 use App\Models\Event;
 use App\Models\EventKategoriLomba;
 use App\Services\NotificationService;
+use App\Support\RacePace;
 use GuzzleHttp\Client;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,11 +33,25 @@ class EventController extends Controller
             'kategori_event' => ['required', Rule::in($jenisEventOptions)],
             'target_peserta' => ['required', 'integer', 'min:1'],
             'tanggal_event' => ['required', 'date', 'after_or_equal:today'],
+            'lokasi' => ['nullable', 'string', 'max:255'],
+            'link_rute' => ['nullable', 'url:http,https', 'max:500'],
+            'lokasi_rpc' => ['nullable', 'string', 'max:255'],
+            'rpc_mulai' => ['nullable', 'date', 'after_or_equal:today', 'before_or_equal:tanggal_event'],
+            'rpc_selesai' => ['nullable', 'date', 'after_or_equal:rpc_mulai', 'before_or_equal:tanggal_event'],
             'file_tor' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
             'kategori_lomba' => ['required', 'array', 'min:1'],
             'kategori_lomba.*.nama' => ['required', 'string', 'max:100'],
             'kategori_lomba.*.kuota' => ['required', 'integer', 'min:1'],
+            'kategori_lomba.*.jarak' => ['nullable', 'numeric', 'min:0.1', 'max:250'],
+            'kategori_lomba.*.jam_start' => ['nullable', 'date_format:H:i'],
+            'kategori_lomba.*.cut_off' => ['nullable', 'integer', 'min:10', 'max:2880'],
         ], [
+            'link_rute.url' => 'Link rute harus berupa alamat web lengkap, diawali https://.',
+            'rpc_mulai.before_or_equal' => 'Pengambilan race pack harus sebelum atau pada race day.',
+            'rpc_selesai.before_or_equal' => 'Pengambilan race pack harus sebelum atau pada race day.',
+            'rpc_selesai.after_or_equal' => 'Tanggal selesai RPC tidak boleh sebelum tanggal mulai.',
+            'kategori_lomba.*.jam_start.date_format' => 'Jam start harus berformat jam:menit, misalnya 05:30.',
+            'kategori_lomba.*.cut_off.min' => 'Cut-off minimal 10 menit.',
             'tanggal_event.after_or_equal' => 'Tanggal event tidak boleh sudah berlalu.',
             'kategori_lomba.required' => 'Minimal satu kategori lomba harus diisi.',
             'kategori_lomba.*.nama.required' => 'Nama kategori lomba wajib diisi.',
@@ -53,6 +68,11 @@ class EventController extends Controller
             'kategori_event' => $validated['kategori_event'],
             'target_peserta' => $validated['target_peserta'],
             'tanggal_event' => $validated['tanggal_event'],
+            'lokasi' => $validated['lokasi'] ?? null,
+            'link_rute' => $validated['link_rute'] ?? null,
+            'lokasi_rpc' => $validated['lokasi_rpc'] ?? null,
+            'rpc_mulai' => $validated['rpc_mulai'] ?? null,
+            'rpc_selesai' => $validated['rpc_selesai'] ?? ($validated['rpc_mulai'] ?? null),
             'file_tor' => $filePath,
             'status_event' => 'Pending',
         ]);
@@ -61,6 +81,9 @@ class EventController extends Controller
             EventKategoriLomba::create([
                 'id_event' => $event->id,
                 'nama_kategori' => trim($kat['nama']),
+                'jarak_km' => filled($kat['jarak'] ?? null) ? (float) $kat['jarak'] : EventKategoriLomba::tebakJarak($kat['nama']),
+                'jam_start' => $kat['jam_start'] ?? null ?: null,
+                'cut_off_menit' => filled($kat['cut_off'] ?? null) ? (int) $kat['cut_off'] : null,
                 'kuota' => (int) $kat['kuota'],
                 'urutan' => $index,
             ]);
@@ -147,8 +170,11 @@ class EventController extends Controller
         $isIncompleteData = $event->status_event === 'In Progress'
             && ($stats['jumlah_peserta'] === 0 || $event->progress->isEmpty());
 
+        $pace = RacePace::hitung($event);
+
         return view('client.events.show', compact(
             'event',
+            'pace',
             'stats',
             'usiaGroups',
             'kategoriStats',
@@ -168,6 +194,17 @@ class EventController extends Controller
         $request->validate([
             'pertanyaan' => ['required', 'string', 'max:1000'],
         ]);
+
+        $batas = (int) config('services.llm.daily_limit', 0);
+        $terpakai = $this->aiQuestionsToday($request->user()->id);
+        if ($batas > 0 && $terpakai >= $batas) {
+            $pesan = "Batas {$batas} pertanyaan ke Asisten AI hari ini sudah habis. Kuota terisi lagi besok pukul 00.00.";
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $pesan, 'sisa' => 0], 429);
+            }
+
+            return back()->with('error', $pesan);
+        }
 
         $event->load(['peserta', 'progress', 'kategoriLomba']);
 
@@ -189,6 +226,7 @@ class EventController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
+                'sisa' => $batas > 0 ? max(0, $batas - $terpakai - 1) : null,
                 'pertanyaan' => $pertanyaan,
                 'jawaban' => $jawaban,
                 'time' => now()->format('H:i'),
@@ -197,6 +235,13 @@ class EventController extends Controller
         }
 
         return back()->with('success', 'Jawaban AI berhasil disimpan.');
+    }
+
+    private function aiQuestionsToday(int $userId): int
+    {
+        return AiChat::where('id_user', $userId)
+            ->where('created_at', '>=', now()->startOfDay())
+            ->count();
     }
 
     private function isAmbiguousQuestion(string $pertanyaan): bool
@@ -249,9 +294,22 @@ class EventController extends Controller
             return "{$kat->nama_kategori}: Rp ".number_format($revenue, 0, ',', '.');
         })->join(', ');
 
-        $context = "Event: {$event->nama_event}\n"
+        // Tanggal hari ini dan kapan data terakhir diperbarui, supaya AI tidak
+        // menyajikan angka lama seolah-olah kondisi terkini.
+        $terakhirDiperbarui = $peserta->max('updated_at');
+        $kesegaran = $terakhirDiperbarui
+            ? 'Data peserta terakhir diperbarui: '.$terakhirDiperbarui->locale('id')->translatedFormat('d F Y H.i')
+                .' ('.$terakhirDiperbarui->locale('id')->diffForHumans().')'
+            : 'Data peserta: belum ada yang diunggah EO';
+
+        $context = 'Tanggal hari ini: '.now()->locale('id')->translatedFormat('d F Y')."\n"
+            ."{$kesegaran}\n"
+            ."Event: {$event->nama_event}\n"
             ."Jenis Event: {$event->kategori_event}\n"
             ."Tanggal: {$event->tanggal_event->format('d M Y')}\n"
+            .'Lokasi start/finish: '.($event->lokasi ?: 'belum diisi')."\n"
+            .'Race pack: '.($event->jadwalRpcLabel() ? $event->jadwalRpcLabel().' di '.($event->lokasi_rpc ?: 'lokasi belum diisi') : 'belum dijadwalkan')."\n"
+            .'Jarak & jam start per kategori: '.$event->kategoriLomba->map(fn ($k) => $k->nama_kategori.' ('.($k->jarakLabel() ?? 'jarak belum diisi').', start '.($k->jamStartLabel() ?? 'belum diisi').($k->cutOffLabel() ? ', cut-off '.$k->cutOffLabel() : '').')')->join('; ')."\n"
             ."Target Peserta: {$event->target_peserta}\n"
             ."Jumlah Peserta Terdaftar: $jumlah\n"
             ."Gender - Laki-laki: $laki, Perempuan: $perempuan\n"
@@ -280,6 +338,7 @@ class EventController extends Controller
         }
 
         $prompt = "Kamu adalah asisten analitik event lari. Jawab langsung, ringkas, dan berdasarkan data yang diberikan.\n"
+            ."Kalau data peserta sudah lebih dari 7 hari tidak diperbarui, sebutkan tanggal pembaruannya agar pengguna tahu angkanya mungkin sudah berubah.\n"
             ."Gunakan definisi berikut secara konsisten:\n"
             ."- \"paling diminati\" atau \"terpopuler\" berarti jumlah pendaftar terbanyak.\n"
             ."- \"keterisian kuota tertinggi\" berarti persentase pendaftar terhadap kuota terbesar.\n"

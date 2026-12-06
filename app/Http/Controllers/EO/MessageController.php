@@ -5,6 +5,7 @@ namespace App\Http\Controllers\EO;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Message;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -102,6 +103,7 @@ class MessageController extends Controller
         }
 
         $msg->setRelation('pengirim', $request->user());
+        NotificationService::notifyNewMessage($msg, $event, $request->user());
 
         if ($request->expectsJson()) {
             return response()->json($msg->toChatPayload($request->user()->id), 201);

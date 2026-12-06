@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventProgress;
 use App\Services\NotificationService;
+use App\Support\RacePace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -56,7 +57,50 @@ class EventController extends Controller
             'gender' => $event->peserta->groupBy('gender')->map->count(),
         ];
 
-        return view('eo.events.show', compact('event', 'stats', 'kategoriStats', 'firstUnreadId'));
+        $pace = RacePace::hitung($event);
+
+        return view('eo.events.show', compact('event', 'stats', 'kategoriStats', 'firstUnreadId', 'pace'));
+    }
+
+    /** EO melengkapi detail lomba: lokasi, rute, race pack, serta jarak/jam start/cut-off tiap kategori. */
+    public function updateRaceDetail(Request $request, Event $event): RedirectResponse
+    {
+        $validated = $request->validate([
+            'lokasi' => ['nullable', 'string', 'max:255'],
+            'link_rute' => ['nullable', 'url:http,https', 'max:500'],
+            'lokasi_rpc' => ['nullable', 'string', 'max:255'],
+            'rpc_mulai' => ['nullable', 'date', 'before_or_equal:' . $event->tanggal_event->toDateString()],
+            'rpc_selesai' => ['nullable', 'date', 'after_or_equal:rpc_mulai', 'before_or_equal:' . $event->tanggal_event->toDateString()],
+            'kategori' => ['array'],
+            'kategori.*.jarak' => ['nullable', 'numeric', 'min:0.1', 'max:250'],
+            'kategori.*.jam_start' => ['nullable', 'date_format:H:i'],
+            'kategori.*.cut_off' => ['nullable', 'integer', 'min:10', 'max:2880'],
+        ], [
+            'link_rute.url' => 'Link rute harus berupa alamat web lengkap, diawali https://.',
+            'rpc_mulai.before_or_equal' => 'Pengambilan race pack harus sebelum atau pada race day.',
+            'rpc_selesai.before_or_equal' => 'Pengambilan race pack harus sebelum atau pada race day.',
+            'rpc_selesai.after_or_equal' => 'Tanggal selesai RPC tidak boleh sebelum tanggal mulai.',
+            'kategori.*.jam_start.date_format' => 'Jam start harus berformat jam:menit, misalnya 05:30.',
+            'kategori.*.cut_off.min' => 'Cut-off minimal 10 menit.',
+        ]);
+
+        $event->update([
+            'lokasi' => $validated['lokasi'] ?? null,
+            'link_rute' => $validated['link_rute'] ?? null,
+            'lokasi_rpc' => $validated['lokasi_rpc'] ?? null,
+            'rpc_mulai' => $validated['rpc_mulai'] ?? null,
+            'rpc_selesai' => $validated['rpc_selesai'] ?? ($validated['rpc_mulai'] ?? null),
+        ]);
+
+        foreach ($validated['kategori'] ?? [] as $id => $data) {
+            $event->kategoriLomba()->whereKey($id)->update([
+                'jarak_km' => filled($data['jarak'] ?? null) ? (float) $data['jarak'] : null,
+                'jam_start' => ($data['jam_start'] ?? null) ?: null,
+                'cut_off_menit' => filled($data['cut_off'] ?? null) ? (int) $data['cut_off'] : null,
+            ]);
+        }
+
+        return back()->with('success', 'Info lomba diperbarui.');
     }
 
     public function approve(Request $request, Event $event): RedirectResponse
@@ -275,21 +319,34 @@ class EventController extends Controller
         return back()->with('success', "{$created} tahapan template berhasil ditambahkan.");
     }
 
-    public function updateProgress(Request $request, EventProgress $progress): RedirectResponse
+    public function updateProgress(Request $request, EventProgress $progress)
     {
-        $request->validate([
-            'nama_tahapan' => ['required', 'string', 'max:255'],
-            'status_tahapan' => ['required', Rule::in([...self::TAHAPAN_STATUSES, 'On Progress'])],
-            'catatan' => ['nullable', 'string', 'max:1000'],
+        // Field bersifat "sometimes" supaya status bisa diganti sendiri (dari tombol status)
+        // tanpa harus mengirim ulang nama dan catatan.
+        $validated = $request->validate([
+            'nama_tahapan' => ['sometimes', 'required', 'string', 'max:255'],
+            'status_tahapan' => ['sometimes', 'required', Rule::in([...self::TAHAPAN_STATUSES, 'On Progress'])],
+            'catatan' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ]);
 
-        $progress->update([
-            'nama_tahapan' => $request->nama_tahapan,
-            'status_tahapan' => $this->normalizeTahapanStatus($request->status_tahapan),
-            'catatan' => $request->catatan,
-        ]);
+        if (isset($validated['status_tahapan'])) {
+            $validated['status_tahapan'] = $this->normalizeTahapanStatus($validated['status_tahapan']);
+        }
 
-        return back()->with('success', 'Progress berhasil diperbarui.');
+        $progress->update($validated);
+
+        if ($request->expectsJson()) {
+            $event = $progress->event()->with('progress')->first();
+
+            return response()->json([
+                'id' => $progress->id,
+                'status_tahapan' => $progress->status_tahapan,
+                'done' => $event->progress->where('status_tahapan', 'Done')->count(),
+                'total' => $event->progress->count(),
+            ]);
+        }
+
+        return back()->with('success', 'Tahapan disimpan.');
     }
 
     public function destroyProgress(EventProgress $progress): RedirectResponse
